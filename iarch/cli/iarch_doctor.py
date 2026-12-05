@@ -599,6 +599,7 @@ def shell_diagnostics(env, dynamic_running=False, run=None):
         pack['status'] = 'invalid-or-unavailable'
         pack['error'] = str(exc)
     ipc = {'status': 'not-checked', 'detail': None}
+    window = {'status': 'not-checked', 'detail': 'Backing-window visibility is not proof of compositor presentation.'}
     if dynamic_running:
         answer = engines.ipc_call(engines.IPC_TARGET_THEME, engines.IPC_FUNCTION_PING, run=run)
         if answer is None or answer.timed_out:
@@ -607,12 +608,24 @@ def shell_diagnostics(env, dynamic_running=False, run=None):
             ipc = {'status': 'unavailable', 'detail': 'IPC did not report ready'}
         else:
             ipc = {'status': 'reachable', 'detail': None}
+            mapped = engines.ipc_call(engines.IPC_TARGET_THEME, 'sessionReady', run=run)
+            if mapped is None or mapped.timed_out or not mapped.ok:
+                window['status'] = 'unavailable'
+            elif mapped.stdout.strip().lower() == 'true':
+                window['status'] = 'backing-window-visible'
+            elif mapped.stdout.strip().lower() == 'false':
+                window['status'] = 'no-visible-backing-window'
+            else:
+                window['status'] = 'unrecognized-response'
     warnings = []
     if pack['status'] != 'valid':
         warnings.append('No validated dynamic pack is selected; the shell uses safe defaults or retains its last accepted theme.')
     if not all(fonts.values()):
         warnings.append('One or more bundled fonts are missing; system font fallback will be used.')
-    return {'tools': tools, 'font_assets': fonts, 'pack': pack, 'ipc': ipc, 'warnings': warnings}
+    if dynamic_running and window['status'] != 'backing-window-visible':
+        warnings.append('Dynamic window visibility could not be confirmed; inspect the compositor session.')
+    return {'tools': tools, 'font_assets': fonts, 'pack': pack, 'ipc': ipc,
+            'window': window, 'warnings': warnings}
 
 
 def notification_owner_count(notification):
@@ -690,6 +703,7 @@ def cmd_shell(args: argparse.Namespace) -> int:
         if diagnostics['pack']['error']:
             print(f"    {diagnostics['pack']['error']}")
         print(f"  dynamic IPC: {diagnostics['ipc']['status']}")
+        print(f"  dynamic window: {diagnostics['window']['status']}")
         for warning in diagnostics['warnings']:
             print(f"  warning: {warning}")
         for problem in problems:

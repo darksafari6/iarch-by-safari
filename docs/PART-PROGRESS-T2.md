@@ -72,3 +72,7 @@ implemented and verified as described in the report.
 - Wired visibility-gated input and idle services to explicit sidebar controls,
   with confirmation for disabling a device; added static reduced-motion
   visualizer fallback. No tests run; UNTESTED-LIVE and unchecked tasks remain.
+
+- Added sidebar service-error feedback, informational doctor window status,
+  gallery hover/press examples and reduced-idle spectrum smoothing. No tests run;
+  UNTESTED-LIVE, with the open tasks and startup guard unchanged.

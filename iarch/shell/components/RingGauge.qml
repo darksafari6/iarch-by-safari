@@ -5,7 +5,9 @@ import "../runtime" as Runtime
 Item {
     id: root
     property real value: 0
+    property real displayedValue: Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0))
     property string label: ""
+    Behavior on displayedValue { NumberAnimation { duration: Runtime.Theme.animationsEnabled ? Runtime.Theme.durationNormal : 0; easing.type: Runtime.Theme.easing } }
     implicitWidth: 100
     implicitHeight: 100
     Accessible.name: label
@@ -22,9 +24,11 @@ Item {
             ctx.strokeStyle = Runtime.Theme.outline
             ctx.beginPath(); ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI); ctx.stroke()
             ctx.strokeStyle = Runtime.Theme.accent
-            ctx.beginPath(); ctx.arc(centerX, centerY, radius, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.max(0, Math.min(1, root.value))); ctx.stroke()
+            ctx.beginPath(); ctx.arc(centerX, centerY, radius, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * root.displayedValue); ctx.stroke()
         }
-        Connections { target: root; function onValueChanged() { canvas.requestPaint() } }
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+        Connections { target: root; function onDisplayedValueChanged() { canvas.requestPaint() } }
         Connections { target: Runtime.Theme; function onAccentChanged() { canvas.requestPaint() } function onOutlineChanged() { canvas.requestPaint() } }
     }
     Text { anchors.centerIn: parent; text: root.label; color: Runtime.Theme.text; font.family: Runtime.Theme.fontUi }

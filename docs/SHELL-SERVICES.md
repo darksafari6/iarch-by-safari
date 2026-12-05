@@ -280,3 +280,24 @@ model updates, rendering, and activation are **UNTESTED-LIVE**.
 the latter for standalone starts and the former during coordinated theme apply,
 whose transaction separately requires theme acknowledgement. Neither response
 proves a window is actually visible. Both are **UNTESTED-LIVE**.
+
+### Visible diagnostics and input controls
+
+The right sidebar shows adapter errors without treating missing optional tools as
+fatal. Its input and idle adapters are active only while that sidebar is open.
+The input selector requires a discovered pointer, and disabling it requires an
+explicit confirmation. The request has no compositor readback; use a separate
+keyboard or pointer to recover if needed. The idle monitor is observational and
+performs no lock or power action. Both integrations are **UNTESTED-LIVE**.
+
+The doctor additionally asks the Dynamic theme IPC for `sessionReady` after a
+successful theme ping. It reports whether the shell sees a visible backing
+window, not whether the compositor actually presented a frame. An older or
+unresponsive shell can return unavailable; this observation does not bypass the
+production startup guard or alter the doctor's engine-ownership verdict.
+
+Visualizer capture uses effective-quality Cava configurations at 10, 24, 40,
+and 60 frames per second. It stops with its consumer, and restarts on quality
+changes. Spectrum smoothing stops its timer once samples converge; reduced
+motion has a static fallback. CPU and frame-rate savings have not been measured.
+All of these integrations are **UNTESTED-LIVE**.

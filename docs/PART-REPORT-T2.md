@@ -476,3 +476,15 @@ the idle state, refresh the pointer list and confirm both enable and disable
 requests; check the compositor state independently. Also inspect the quiet
 visualizer fallback with Cava absent and reduced motion enabled. Input and idle
 APIs and compositor behavior remain UNTESTED-LIVE.
+
+### Service feedback and demand-driven rendering (UNTESTED-LIVE)
+
+The system sidebar now reports individual adapter errors. The doctor can report
+whether the shell sees a visible backing window separately from theme IPC;
+this is diagnostic only and does not establish compositor presentation. The
+gallery includes interactive hover/press motion examples, ring gauges animate
+according to the quality and motion policy, and spectrum smoothing stops its
+timer after reaching its target. See `docs/SHELL-SERVICES.md` for limitations.
+No tests or lint were run, as requested. Check all of these in a disposable live
+session. The production guard remains and the open Part 2 checklist items are
+not claimed as complete.

@@ -136,6 +136,12 @@ Item {
             height: visible ? implicitHeight : 0
             audio: root.audio
         }
+        ServiceHealth {
+            width: parent.width
+            visible: root.surfaceName === "sidebar-right"
+            height: visible ? implicitHeight : 0
+            services: root.services
+        }
         InputControls {
             width: parent.width
             visible: root.surfaceName === "sidebar-right"

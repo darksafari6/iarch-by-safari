@@ -167,6 +167,16 @@ Window {
                     width: 140; height: 56; shown: root.showMotionSamples; index: 2
                     C.Chip { anchors.centerIn: parent; text: "Stagger" }
                 }
+                Motion.HoverLift {
+                    width: 140; height: 56; hovered: hoverArea.containsMouse
+                    C.Chip { anchors.centerIn: parent; text: "Hover me" }
+                    MouseArea { id: hoverArea; anchors.fill: parent; hoverEnabled: true }
+                }
+                Motion.PressSquish {
+                    width: 140; height: 56; pressed: pressArea.pressed
+                    C.Chip { anchors.centerIn: parent; text: "Press me" }
+                    MouseArea { id: pressArea; anchors.fill: parent }
+                }
                 Motion.ShimmerLoading { active: root.showMotionSamples }
                 Motion.NumberRoll { value: root.showMotionSamples ? 100 : 0; decimals: 0 }
             }
