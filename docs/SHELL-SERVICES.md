@@ -202,7 +202,7 @@ verified on a real desktop.
 `iarch-shell perf --library` measures the half that does not need a session: the
 component library's load. It builds all 56 gallery instances in a fresh process
 three times and reports the best run. Measured here, at balanced quality with no
-compositor: **~61 ms and 77 MB peak resident**, against a 400 ms / 120 MB library
+compositor: **~68 ms and 77 MB peak resident**, against a 400 ms / 120 MB library
 budget. That is a floor for the session budget, not evidence of it — the 3 percent
 idle-CPU and 250 MB limits are measured against a *running* shell, and no shell
 runs here. The JSON says so rather than reusing the library number.

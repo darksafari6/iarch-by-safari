@@ -18,7 +18,7 @@ as text. `tests/test_shell_qml_engine.py` loads it in a real QML engine:
   `ThemeRuntime`, hot-swapped to a second pack, and refused when broken, with the
   previous theme retained.
 - **Eight harnesses in `tests/qml/` that had never once been executed** now run.
-- **`pyside6-qmllint` is warning-free** across all 46 pure-QtQuick files.
+- **`pyside6-qmllint` is warning-free** across all 50 pure-QtQuick files.
 
 That found seven defects reading the code could not. They are listed below, and
 each is the kind that stops a shell from starting — or, in the fifth case, hides
@@ -32,7 +32,7 @@ the fact that a check never ran.
 | 2. Services | **Done in code; UNTESTED-LIVE** | 46 adapter files under `iarch/shell/services/`. Each exposes `available`, `error` and live values, uses argument lists, and reports a missing tool as unavailable rather than failing. Demand gating is asserted structurally: every `active:` binding in `ShellCore.qml` is a `shown()`/`barNeeds()` call, so a new service cannot poll just by existing. No PipeWire, MPRIS, UPower, BlueZ, NetworkManager, cava or Hyprland exists here |
 | 3. Components and gallery | **Done and load-tested** | 32 components + 11 motion helpers, every type the plan names. No Quickshell import in any of them. qmllint clean. 56 instances build in the real engine; the gallery is checked against the directory listing, so a component cannot be added without an entry |
 | 4. Theme runtime | **Done and executed** | `Theme.qml` holds every token; `ThemeRuntime.qml` validates a two-part bundle before touching state, cross-fades colours over 300 ms, emits the transition, and keeps the previous theme on a bad pack. Proven in the engine: valid bundle applies, unknown key refused, invented colour refused, `--no-transition` suppresses exactly one signal, reduce-motion beats the pack, a second pack swaps the token and the id. No colour literal outside `Theme.qml` (`tools/lint_no_hex_qml.py`) |
-| 5. Motion | **Done, load-tested; rendering UNTESTED-LIVE** | All twelve helpers exist including `ChamferReveal` (the audit's one gap). Durations and easing come from `Theme.motion`; reduce-motion and low quality fall back to no animation. Every helper builds in the engine. No mask, shader or blur has been rendered |
+| 5. Motion | **Done, load-tested; rendering UNTESTED-LIVE** | All eleven helpers exist including `ChamferReveal` (the audit's one gap). Durations and easing come from `Theme.motion`; reduce-motion and low quality fall back to no animation. Every helper builds in the engine. No mask, shader or blur has been rendered |
 | 6. Fonts and icons | **Done; rendering UNTESTED-LIVE** | Four OFL faces vendored with licences, eight Lucide icons with the upstream licence, `FontLoader` with installed-family preference and system fallback, installer wiring. No glyph was rendered here |
 | 7. Quality, performance, battery | **Done; session budget UNTESTED-LIVE** | Four quality levels drive blur, shadows, shaders, spectrum rate, animation scale and cava config; game mode and low battery lower the effective level without rewriting the preference. See "Performance" below — the library half is now measured |
 | 8. Doctor and docs | **Done; live probes UNTESTED-LIVE** | `iarch-doctor shell` reports both engines, notification owner, cava/wf-recorder/grim/brightnessctl, the four fonts, pack validation, IPC and window mapping. `SHELL-SERVICES.md`, `COMPONENTS.md`, `SHELL-MOTION.md` |
@@ -160,7 +160,7 @@ $ pyside6-qmllint --required warning --unused-imports warning ... <49 files>
 (no output; exit 0 -- every warning level on by name, not "all off")
 
 $ iarch-shell perf --library
-shell perf: 56 component instances in 69.4 ms, 77 MB resident (best of 3)
+shell perf: 56 component instances in 68.9 ms, 77 MB resident (best of 3)
 
 $ iarch-shell perf --library --require --json   # CI, only with an engine present
 {"status": "ok", "instances": 56, "load_ms": 69.4, ...}   exit 0

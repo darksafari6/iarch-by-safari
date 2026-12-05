@@ -39,7 +39,7 @@ compositor, a GPU or a real session and is recorded in `docs/UNVERIFIED.md`.
       Quickshell. **56 instances across the states that change a code path build in
       a real QML engine** (`tests/qml/ComponentGallery.qml`, run by
       `tests/test_shell_qml_engine.py`), and `pyside6-qmllint` is warning-free over
-      all 46 files. The gallery covers every shipped component, asserted against
+      all 50 files. The gallery covers every shipped component, asserted against
       the directory listing so a new component cannot be added without an entry.
 - [x] **Task 4 — theme runtime, validated and hot-swapping.**
       `runtime/Theme.qml` (single source of palette, shape, type and motion
@@ -52,7 +52,7 @@ compositor, a GPU or a real session and is recorded in `docs/UNVERIFIED.md`.
       signal, and reduce-motion wins over the pack. Zero colour literals outside
       `Theme.qml`, enforced by `tools/lint_no_hex_qml.py`.
 - [x] **Task 5 — motion library and reduced-motion fallbacks.**
-      All twelve helpers the plan names exist, including `ChamferReveal`, which the
+      All eleven helpers the plan names exist, including `ChamferReveal`, which the
       audit listed as the one gap. Each reads its duration and easing from
       `Theme.motion`, and each falls back to no animation under reduce-motion or
       low quality. Documented in `docs/SHELL-MOTION.md`; all eleven helpers build
@@ -69,7 +69,7 @@ compositor, a GPU or a real session and is recorded in `docs/UNVERIFIED.md`.
       effective level without rewriting the preference. `iarch-shell perf` samples
       a running shell and refuses to invent numbers when there is none; the new
       `--library` mode measures what *can* be measured offline: **56 instances in
-      ~61 ms, 77 MB peak resident** against a 400 ms / 120 MB library budget. The
+      ~68 ms, 77 MB peak resident** against a 400 ms / 120 MB library budget. The
       3 percent idle-CPU and 250 MB session limits remain UNTESTED-LIVE and the
       report says so.
 - [x] **Task 8 — doctor and documentation.**

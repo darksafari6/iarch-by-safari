@@ -401,7 +401,7 @@ that nothing was measured and the numbers lived only in prose. They are now spli
   120 MB — a fraction of the session limit, so a loaded tree still leaves room for a
   frame.
 
-Measured here: 56 instances, ~61 ms, 77 MB. That is a **floor** for the session
+Measured here: 56 instances, ~68 ms, 77 MB. That is a **floor** for the session
 budget, and the JSON output says so in as many words rather than reusing the number.
 A test lowers the budget to zero and asserts the same measurement then fails, so the
 comparison is known to be live rather than decorative.

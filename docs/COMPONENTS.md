@@ -20,8 +20,9 @@ is UNTESTED-LIVE; its toolkit integration has only source-level verification.
 Each component reads its colours, radii, type and durations from `runtime/Theme.qml`;
 none holds a colour of its own (`tools/lint_no_hex_qml.py` enforces it).
 The current components pass Qt's QML static lint **warning-free**
-(`pyside6-qmllint` over all 46 files in `components/`, `components/motion/` and
-`runtime/`; `tests/test_shell_components.py` asserts it), and they load: every one
+(`pyside6-qmllint` over all 32 components, 11 motion helpers and the runtime
+files they use — 50 files in total; `tests/test_shell_components.py` asserts it,
+with every warning level switched on by name), and they load: every one
 of 32 components and 11 motion helpers is built in a real QML engine under
 `QT_QPA_PLATFORM=offscreen`, 56 instances across the states that change a code
 path, by `tests/test_shell_qml_engine.py` and the gallery harness it drives. That
