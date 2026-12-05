@@ -564,3 +564,14 @@ or lint were run per user instruction. In a disposable session, check grouped
 actions and notifications from several apps, then interrupt and reopen the
 brightness control during both reads and writes. Part 2 and production startup
 remain guarded and incomplete.
+
+### Compositor glass projection (UNTESTED-LIVE)
+
+Dynamic pack rendering now emits a fixed-namespace layer blur rule when the pack
+requests glass and compositor blur. Preview namespaces are excluded. Shell
+surfaces use an opaque fallback when the effective quality disables blur. This
+implements a compositor blur request, but opaque fallback does not prove the
+compositor avoids the GPU work. The layer rule, rendering and performance have
+not been tested live; no tests or lint were run per user instruction. Check
+rules and background rendering at every quality, on battery and in game mode,
+in a disposable session. The production guard remains and Part 2 is incomplete.

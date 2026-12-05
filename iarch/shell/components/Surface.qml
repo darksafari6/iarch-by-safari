@@ -12,7 +12,9 @@ Item {
     default property alias childrenData: contentItem.data
     implicitWidth: 240
     implicitHeight: 120
-    opacity: surfaceStyle === "glass" && Runtime.Theme.quality !== "low" ? 0.9 : 1.0
+    // The compositor blurs behind translucent session layers when the pack
+    // installs the matching rule. Reduced quality uses an opaque fallback.
+    opacity: surfaceStyle === "glass" && Runtime.Theme.blurEnabled ? 0.9 : 1.0
     onSurfaceStyleChanged: canvas.requestPaint()
     onHighlightedChanged: canvas.requestPaint()
     Canvas {

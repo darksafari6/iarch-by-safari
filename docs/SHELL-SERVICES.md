@@ -307,3 +307,11 @@ starting another sample. If a child never produces an exit event after it is
 cancelled, the affected adapter remains unavailable until the shell is restarted
 rather than risking attribution of a stale result to a newer request. This
 fail-closed behavior and rapid hide/reopen are **UNTESTED-LIVE**.
+
+For a glass pack with compositor blur enabled, the generated Dynamic compositor
+projection includes a layer rule matching only the shell's fixed session
+namespaces (not preview namespaces). The Qt surface is translucent only when the
+effective quality allows blur, and otherwise paints opaque. Changing quality
+cannot change an already connected layer-shell namespace; an opaque fallback is
+not proof that the compositor skips the underlying blur work. Hyprland layer
+rule behavior, appearance and GPU cost remain **UNTESTED-LIVE**.
