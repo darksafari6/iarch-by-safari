@@ -136,6 +136,13 @@ Item {
             height: visible ? implicitHeight : 0
             audio: root.audio
         }
+        InputControls {
+            width: parent.width
+            visible: root.surfaceName === "sidebar-right"
+            height: visible ? implicitHeight : 0
+            input: root.services.inputToggles || null
+            idle: root.services.idle || null
+        }
         CaptureControls {
             width: parent.width
             visible: root.surfaceName === "sidebar-right"

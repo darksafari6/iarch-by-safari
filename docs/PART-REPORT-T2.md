@@ -459,3 +459,20 @@ Hyprland session, exercise gallery motion and reduced motion, change quality
 while Cava is active, hide and reopen its consumer, and inspect the mapped and
 sessionReady IPC results against the actual compositor windows. These changes
 do not complete the unchecked Part 2 tasks or establish production readiness.
+
+### Input and idle service integration (UNTESTED-LIVE)
+
+The right sidebar now activates the input and idle adapters only while visible,
+shows idle state and the discovered pointer list, and offers explicit device
+requests. Disabling a device requires confirmation; requests are not presented
+as verified compositor state. Low-quality or reduced-motion visualizer fallback
+now supplies a static quiet frame when capture is unavailable. These are
+implementation changes, not evidence that all Part 2 acceptance criteria are
+met. Production startup remains guarded, and the default opt-in stays false.
+
+No tests or lint were run per user instruction. In a disposable Hyprland session
+with a separate keyboard or pointer available, open/close the sidebar, inspect
+the idle state, refresh the pointer list and confirm both enable and disable
+requests; check the compositor state independently. Also inspect the quiet
+visualizer fallback with Cava absent and reduced motion enabled. Input and idle
+APIs and compositor behavior remain UNTESTED-LIVE.

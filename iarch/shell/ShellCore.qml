@@ -30,6 +30,7 @@ ShellRoot {
         services: ({clock: clock, battery: battery, network: network, audio: audio, media: media,
                     stats: stats, todo: todo, timer: timer, stopwatch: stopwatch, brightness: brightness, bluetooth: bluetooth,
                     compositor: compositor, visualizer: visualizer, keyboard: keyboard, nightLight: nightLight,
+                    inputToggles: inputToggles, idle: idle,
                     screenshot: screenshot, recorder: recorder, launcher: launcher,
                     notifications: shell.notificationLoader.item})
         themeRuntime: runtimeObj
@@ -65,8 +66,8 @@ ShellRoot {
     property var stopwatch: Services.Stopwatch { id: stopwatch; helper: shell.repository ? shell.repository + "/iarch/cli/shell_store_cli.py" : ""; active: shell.shown("sidebar-left") }
     property var compositor: Services.Compositor { id: compositor; active: shell.shown("overview") || shell.barNeeds("workspaces") || shell.barNeeds("window-title") }
     property var keyboard: Services.Keyboard { id: keyboard; active: shell.shown("sidebar-right") || shell.barNeeds("keyboard") }
-    property var inputToggles: Services.InputToggles { helper: shell.repository ? shell.repository + "/iarch/cli/shell_input.py" : ""; active: false }
-    property var idle: Services.Idle { active: false }
+    property var inputToggles: Services.InputToggles { id: inputToggles; helper: shell.repository ? shell.repository + "/iarch/cli/shell_input.py" : ""; active: shell.shown("sidebar-right") }
+    property var idle: Services.Idle { id: idle; active: shell.shown("sidebar-right") }
     property var screenshot: Services.Screenshot { id: screenshot; helper: shell.repository ? shell.repository + "/iarch/cli/shell_screenshot.py" : "" }
     property var recorder: Services.Recorder { id: recorder; helper: shell.repository ? shell.repository + "/iarch/cli/shell_recorder.py" : "" }
     property var nightLight: Services.NightLight { id: nightLight; helper: shell.repository ? shell.repository + "/iarch/cli/shell_night_light.py" : ""; active: shell.shown("sidebar-right") }

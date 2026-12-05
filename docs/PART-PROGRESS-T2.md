@@ -68,3 +68,7 @@ implemented and verified as described in the report.
 - Added quality-specific Cava rates, spectrum smoothing, motion examples, and
   informational backing-window readiness probes. No tests run in this batch;
   production guard and unchecked tasks remain unchanged (UNTESTED-LIVE).
+
+- Wired visibility-gated input and idle services to explicit sidebar controls,
+  with confirmation for disabling a device; added static reduced-motion
+  visualizer fallback. No tests run; UNTESTED-LIVE and unchecked tasks remain.

@@ -17,6 +17,16 @@ QtObject {
     property bool stoppingForInactivity: false
     property real lastFrame: 0
     property string startedConfig: ""
+    function staticFallback() {
+        if (!active || available || Runtime.Theme.animationsEnabled) return
+        let frame = []
+        for (let i = 0; i < 32; ++i) frame.push(0.05)
+        samples = frame
+    }
+    property Connections motionChanges: Connections {
+        target: Runtime.Theme
+        function onAnimationsEnabledChanged() { root.staticFallback() }
+    }
     readonly property string effectiveConfig: configPath.replace(/cava\.ini$/, "cava-" + Runtime.Theme.quality + ".ini")
     function start() {
         if (!active || !configPath || process.running || stoppingForInactivity || awaitingStart) return
@@ -36,7 +46,7 @@ QtObject {
         process.running = false
     }
     onActiveChanged: {
-        if (active) start()
+        if (active) { staticFallback(); start() }
         else {
             awaitingStart = false
             stoppingForInactivity = stoppingForInactivity || process.running
@@ -60,11 +70,12 @@ QtObject {
             }
         }
         onStarted: root.awaitingStart = false
-        onRunningChanged: if (!running && root.awaitingStart) { root.awaitingStart = false; root.available = false; root.error = "Visualizer unavailable" }
+        onRunningChanged: if (!running && root.awaitingStart) { root.awaitingStart = false; root.available = false; root.error = "Visualizer unavailable"; root.staticFallback() }
         onExited: function(exitCode, exitStatus) {
             let restart = root.stoppingForInactivity && root.active
             root.stoppingForInactivity = false
             root.available = false
+            root.staticFallback()
             if (restart) Qt.callLater(root.start)
             else if (root.active) root.error = "Visualizer stopped"
         }
