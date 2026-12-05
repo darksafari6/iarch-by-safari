@@ -119,6 +119,12 @@ Item {
                 elide: Text.ElideRight
             }
         }
+        OverviewContent {
+            width: parent.width
+            visible: root.surfaceName === "overview"
+            height: visible ? implicitHeight : 0
+            compositor: root.compositor
+        }
         Components.CalendarMonth {
             visible: root.surfaceName === "sidebar-left" && !!root.clock && root.clock.available
             height: visible ? implicitHeight : 0

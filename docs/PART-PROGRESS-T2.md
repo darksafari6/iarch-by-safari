@@ -57,3 +57,6 @@ implemented and verified as described in the report.
 
 - Isolated preview now has registry-gated bar navigation and a calendar; QML
   runtime and compositor interaction remain UNTESTED-LIVE. Session guard stays.
+
+- Preview overview now shows compositor windows and validates workspace requests;
+  themed panel backing is wired. These features remain UNTESTED-LIVE.

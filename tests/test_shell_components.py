@@ -129,6 +129,36 @@ if (withPreviewPanes(null) !== null) throw Error('invalid input');
         self.assertIn('registry: root.registry;', host)
         self.assertIn('Components.CalendarMonth {', (ROOT / 'iarch/shell/services/SurfaceContent.qml').read_text())
 
+    def test_overview_is_pure_and_workspace_requests_are_guarded(self):
+        view = (ROOT / 'iarch/shell/services/OverviewContent.qml').read_text()
+        service = (ROOT / 'iarch/shell/services/Compositor.qml').read_text()
+        self.assertNotIn('import Quickshell', view)
+        self.assertIn('slice(0, 100)', view)
+        self.assertIn('root.compositor.activateWorkspace(id)', view)
+        requests = (ROOT / 'iarch/shell/services/compositor_request.js').read_text()
+        self.assertIn('Number.isInteger(id)', requests)
+        self.assertIn('Array.from(workspaces).find(', requests)
+        self.assertIn('workspace.activate()', service)
+        self.assertNotIn('Hyprland.dispatch', service)
+        self.assertIn('OverviewContent {', (ROOT / 'iarch/shell/services/SurfaceContent.qml').read_text())
+
+    def test_workspace_request_only_resolves_current_tracked_objects(self):
+        node = shutil.which('node')
+        if not node:
+            self.skipTest('node unavailable')
+        script = '''
+const r = require(process.argv[1]);
+let n=0, w={id:3, activate:()=>n++}, list=[w];
+for (const id of [-1, 0, 11, 1, 3.1, '3', null, NaN]) if(r.workspaceToActivate(true,true,list,id)) throw Error('bad id');
+if (r.workspaceToActivate(false,true,list,3) || r.workspaceToActivate(true,false,list,3)) throw Error('inactive');
+if (r.workspaceToActivate(true,true,[{id:3}],3)) throw Error('missing activate');
+if (r.workspaceToActivate(true,true,[],3)) throw Error('stale');
+const selected=r.workspaceToActivate(true,true,list,3); if(selected !== w || n !== 0) throw Error('eager activation');
+selected.activate(); if(n !== 1) throw Error('activation');
+'''
+        result = subprocess.run([node, '-e', script, str(ROOT / 'iarch/shell/services/compositor_request.js')], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_surface_shadow_obeys_quality_policy(self):
         surface = (COMPONENTS / 'Surface.qml').read_text()
         self.assertIn('layer.enabled: Runtime.Theme.shadowsEnabled', surface)

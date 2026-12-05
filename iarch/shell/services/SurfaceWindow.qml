@@ -24,7 +24,13 @@ PanelWindow {
     anchors.right: configuration.position === "right" || (bar && !vertical)
     // A preview may overlay a running shell but must not reserve screen space.
     exclusiveZone: !preview && bar ? (vertical ? implicitWidth : implicitHeight) : 0
-    color: Runtime.Theme.surface
+    // The compositor receives a transparent window while the pure surface
+    // paints the selected style, border and shape from the theme tokens.
+    color: "transparent"
+    C.Surface {
+        anchors.fill: parent
+        surfaceStyle: Runtime.Theme.tokens.surfaceStyle
+    }
     SurfaceEntrance {
         anchors.fill: parent
         surfaceName: root.surfaceName

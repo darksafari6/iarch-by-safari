@@ -398,3 +398,23 @@ pane using the bar, check state and keyboard focus in horizontal and vertical
 layouts, verify calendar rollover and confirm Classic continues to own the
 notification bus. This is not evidence that the session shell is complete or
 safe for production: its existing readiness guard and default-false opt-in remain.
+
+### Preview overview and themed surfaces
+
+The overview now consumes the visibility-gated Hyprland model, displays a
+bounded read-only list of window titles, and exposes explicit workspace
+activation only for currently tracked numbered workspace objects. It refuses
+unknown, stale and out-of-range IDs without constructing commands. Preview
+workspace activation affects the real compositor. The panel background now
+uses the existing theme-aware `Surface` component for its shape and border,
+with a transparent window backing. Quickshell's workspace and toplevel API was
+checked in pinned upstream headers; compositor behavior remains UNTESTED-LIVE.
+
+Tests: Python discovery ran 2,563 tests, 15 skipped; the request validation
+ran under Node. Changed QML passed `pyside6-qmllint -W 0` against test stubs;
+QML colour lint passed. Synthetic QML harnesses still skip without native Qt
+libraries. **UNTESTED-LIVE:** on a disposable Hyprland session, open the preview
+and overview, inspect window titles and workspace changes, attempt activation
+of an existing workspace, and check shape, transparency, borders, and input
+routing on every edge. The session guard remains in place; this work does not
+complete the production Dynamic session or Part 2 acceptance.

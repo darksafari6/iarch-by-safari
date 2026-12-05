@@ -263,3 +263,14 @@ panes are enabled in an in-memory copy of the reference layout; the selected
 session pack is not modified. Today shows the current month. The preview remains
 non-exclusive and does not own the notification bus. **UNTESTED-LIVE:** panel
 placement, pointer and keyboard interaction, and calendar updates on Hyprland.
+
+The core preview overview now displays a bounded list of live window titles and
+an indicator for tracked workspaces. Activating a workspace is an explicit user
+request and is allowed only when a current workspace object with a numeric ID
+from one through ten exposes `activate()`. Missing or stale workspaces are
+refused; no dispatcher command is constructed. Window tiles are read-only.
+Workspace activation changes the real compositor even in preview mode.
+The object properties and workspace `activate()` were checked against pinned
+Quickshell source at commit `9b0f339b19057f4731bf3b48293307d7ef241671`,
+`src/wayland/hyprland/ipc/{qml,workspace,hyprland_toplevel}.hpp`; actual events,
+model updates, rendering, and activation are **UNTESTED-LIVE**.

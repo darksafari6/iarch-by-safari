@@ -2,6 +2,7 @@
 // Test harness with synthetic Quickshell.Io types; not a compositor or IPC test.
 import QtQuick
 import Quickshell.Services.Pipewire as PipewireStub
+import Quickshell.Hyprland as HyprlandStub
 import "../../iarch/shell/runtime" as Runtime
 import "../../iarch/shell/services" as Services
 
@@ -17,6 +18,9 @@ Item {
     property var networkObject: Services.Network { id: network; helper: "/fake/network" }
     property var brightnessObject: Services.Brightness { id: brightness }
     property var audioObject: Services.Audio { id: audio }
+    property int workspaceActivations: 0
+    property var fakeWorkspace: ({id: 3, activate: function() { root.workspaceActivations++ }})
+    property var compositorObject: Services.Compositor { id: compositor }
     property var inputObject: Services.InputToggles { id: input; helper: "/fake/input" }
     property var nightLightObject: Services.NightLight { id: nightLight; helper: "/fake/night-light" }
     property bool recordingSuccess: false
@@ -32,6 +36,15 @@ Item {
 
     function exercise(text) {
         let bundle = JSON.parse(text)
+        HyprlandStub.Hyprland.focusedMonitor = ({})
+        HyprlandStub.Hyprland.workspaces = ({values: [root.fakeWorkspace]})
+        if (compositor.activateWorkspace(3)) return "inactive compositor accepted request"
+        compositor.active = true
+        if (compositor.activateWorkspace(1) || compositor.activateWorkspace("3") || compositor.activateWorkspace(11)) return "invalid workspace accepted"
+        if (!compositor.activateWorkspace(3) || root.workspaceActivations !== 1) return "workspace activation failed"
+        HyprlandStub.Hyprland.workspaces = ({values: []})
+        if (compositor.activateWorkspace(3) || root.workspaceActivations !== 1) return "stale workspace accepted"
+        compositor.active = false
         if (bridge.ipc.ping()) return "unloaded theme reported ready"
         let first = bridge.prepare(bundle.theme.id, false)
         if (!first.startsWith("pending:")) return "prepare rejected"
