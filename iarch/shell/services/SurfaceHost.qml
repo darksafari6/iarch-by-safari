@@ -30,22 +30,22 @@ QtObject {
     }
     property var overviewLoader: LazyLoader {
         activeAsync: !!root.shown("overview")
-        SurfaceWindow { surfaceName: "overview"; configuration: root.configuration("overview"); services: root.services; preview: root.preview; themeRuntime: root.themeRuntime }
+        SurfaceWindow { surfaceName: "overview"; configuration: root.configuration("overview"); registry: root.registry; services: root.services; preview: root.preview; themeRuntime: root.themeRuntime }
     }
     property var sidebar_rightLoader: LazyLoader {
         activeAsync: !!root.shown("sidebar-right")
-        SurfaceWindow { surfaceName: "sidebar-right"; configuration: root.configuration("sidebar-right"); services: root.services; preview: root.preview; themeRuntime: root.themeRuntime }
+        SurfaceWindow { surfaceName: "sidebar-right"; configuration: root.configuration("sidebar-right"); registry: root.registry; services: root.services; preview: root.preview; themeRuntime: root.themeRuntime }
     }
     property var sidebar_leftLoader: LazyLoader {
         activeAsync: !!root.shown("sidebar-left")
-        SurfaceWindow { surfaceName: "sidebar-left"; configuration: root.configuration("sidebar-left"); services: root.services; preview: root.preview; themeRuntime: root.themeRuntime }
+        SurfaceWindow { surfaceName: "sidebar-left"; configuration: root.configuration("sidebar-left"); registry: root.registry; services: root.services; preview: root.preview; themeRuntime: root.themeRuntime }
     }
     property var dockLoader: LazyLoader {
         activeAsync: !!root.shown("dock")
-        SurfaceWindow { surfaceName: "dock"; configuration: root.configuration("dock"); services: root.services; preview: root.preview; themeRuntime: root.themeRuntime }
+        SurfaceWindow { surfaceName: "dock"; configuration: root.configuration("dock"); registry: root.registry; services: root.services; preview: root.preview; themeRuntime: root.themeRuntime }
     }
     property var oskLoader: LazyLoader {
         activeAsync: !!root.shown("osk")
-        SurfaceWindow { surfaceName: "osk"; configuration: root.configuration("osk"); services: root.services; preview: root.preview; themeRuntime: root.themeRuntime }
+        SurfaceWindow { surfaceName: "osk"; configuration: root.configuration("osk"); registry: root.registry; services: root.services; preview: root.preview; themeRuntime: root.themeRuntime }
     }
 }

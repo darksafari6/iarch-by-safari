@@ -14,7 +14,11 @@ Item {
     property var services: ({})
     property var surfaces: ({})
     property bool vertical: false
+    property string barVariant: "default"
+    property var barOrder: []
+    property string overviewVariant: "grid-plain"
     signal toggleRequested(string name)
+    signal closeRequested()
     readonly property var clock: services.clock || null
     readonly property var battery: services.battery || null
     readonly property var network: services.network || null
@@ -41,48 +45,29 @@ Item {
     readonly property string bluetoothLabel: bluetooth && bluetooth.available ? (bluetooth.powered ? "Bluetooth on" : "Bluetooth off") : "Bluetooth unavailable"
     readonly property string workspaceLabel: compositor && compositor.available ? "Workspaces " + compositor.workspaces.length : "Compositor unavailable"
 
-    BarNavigation {
-        id: navigation
-        visible: root.surfaceName === "bar"
-        anchors.left: parent.left
-        anchors.top: parent.top
+    BarView {
+        anchors.fill: parent
         anchors.margins: Runtime.Theme.spacingSmall
-        width: root.vertical ? 40 : 4 * (40 + Runtime.Theme.spacingSmall)
-        height: root.vertical ? 4 * (40 + Runtime.Theme.spacingSmall) : 40
+        visible: root.surfaceName === "bar"
         vertical: root.vertical
+        variant: root.barVariant
+        order: root.barOrder
         surfaces: root.surfaces
+        services: root.services
         onToggleRequested: function(name) { root.toggleRequested(name) }
     }
-    Text {
-        visible: root.surfaceName === "bar" && !root.vertical
-        anchors.left: navigation.right
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.margins: Runtime.Theme.spacingMedium
-        textFormat: Text.PlainText
-        text: root.clockLabel + "   " + root.batteryLabel + "   " + root.networkLabel
-        horizontalAlignment: Text.AlignRight
-        verticalAlignment: Text.AlignVCenter
-        elide: Text.ElideRight
-        color: Runtime.Theme.text
-        font.family: Runtime.Theme.fontUi
-    }
-    Text {
-        visible: root.surfaceName === "bar" && root.vertical
-        anchors.top: navigation.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.margins: Runtime.Theme.spacingSmall
-        textFormat: Text.PlainText
-        text: root.clock && root.clock.available ? root.clock.timeText.replace(":", "\n") : "–"
-        horizontalAlignment: Text.AlignHCenter
-        color: Runtime.Theme.text
-        font.family: Runtime.Theme.fontUi
+    WorkspaceGrid {
+        anchors.fill: parent
+        visible: root.surfaceName === "overview"
+        compositor: root.compositor
+        launcher: root.services.launcher || null
+        variant: root.overviewVariant
+        onCloseRequested: root.closeRequested()
     }
     ScrollView {
         anchors.fill: parent
         anchors.margins: Runtime.Theme.spacingLarge
-        visible: root.surfaceName !== "bar"
+        visible: root.surfaceName !== "bar" && root.surfaceName !== "overview"
         contentWidth: availableWidth
         Column {
         width: parent.width

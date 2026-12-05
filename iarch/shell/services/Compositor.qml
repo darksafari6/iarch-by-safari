@@ -22,6 +22,26 @@ QtObject {
         workspace.activate()
         return true
     }
+    // Fixed dispatcher grammar; no user-supplied text is interpolated.
+    // The return value means requested, not compositor-confirmed. UNTESTED-LIVE.
+    function requestWorkspace(id) {
+        if (!available || !Number.isInteger(id) || id < 1 || id > 10) return false
+        Hyprland.dispatch("workspace " + String(id))
+        return true
+    }
+    function toggleSpecialWorkspace() {
+        if (!available) return false
+        Hyprland.dispatch("togglespecialworkspace")
+        return true
+    }
+    // A toplevel can vanish between drawing and activation. Only the current
+    // tracked model is eligible, and activation goes through its native handle.
+    function focusWindow(window) {
+        if (!available || Array.from(windows).indexOf(window) < 0 || !window.wayland ||
+                typeof window.wayland.activate !== "function") return false
+        window.wayland.activate()
+        return true
+    }
     signal compositorEvent(var event)
     property Connections events: Connections {
         target: Hyprland
