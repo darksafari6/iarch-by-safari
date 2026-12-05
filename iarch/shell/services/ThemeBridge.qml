@@ -103,7 +103,8 @@ QtObject {
         function applyImmediate(themeId: string): string { return root.prepare(themeId, true) }
         function status(requestToken: string): string { return root.query(requestToken) }
         function commit(requestToken: string): bool { return root.commit(requestToken) }
-        function ping(): bool { return root.runtime !== null && root.helper !== "" }
+        // Reachability alone does not imply the selected pack has loaded.
+        function ping(): bool { return root.runtime !== null && root.runtime.ready && root.helper !== "" }
         // Returns whether a reload was queued; status remains observable by IPC.
         function reload(): bool { return root.reload() }
     }

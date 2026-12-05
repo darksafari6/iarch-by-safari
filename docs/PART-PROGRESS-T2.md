@@ -4,11 +4,11 @@
 - [ ] Task 2: service adapters and visibility-gated polling
 - [ ] Task 3: pure QtQuick components and full-state gallery
 - [ ] Task 4: validated theme runtime and hot swap
-- [ ] Task 5: motion helpers and reduced-motion fallbacks
+- [x] Task 5: motion helpers and reduced-motion fallbacks (live rendering UNTESTED-LIVE)
 - [x] Task 6: licensed fonts and icons (loader and fallback implemented; live rendering UNTESTED-LIVE; installer copying is Part 7)
 - [ ] Task 7: quality, performance and battery behavior
-- [ ] Task 8: doctor and documentation
-- [ ] Task 9: tests and repository gates
+- [x] Task 8: doctor and documentation (live session probes UNTESTED-LIVE)
+- [x] Task 9: tests and repository gates (native Qt harnesses skipped; live integration UNTESTED-LIVE)
 - [ ] Acceptance review and report
 
 Existing experimental implementation and outstanding items are inventoried in

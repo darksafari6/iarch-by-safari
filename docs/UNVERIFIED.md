@@ -493,3 +493,8 @@ qmllint uses synthetic Quickshell types, not a compositor, real bus or audio.
   each surface with fade, slide, scale and none tokens, check edge direction and
   duration, then enable reduced motion during an entrance and verify it finishes
   immediately. Confirm closing a surface still unloads it and stops its polling.
+
+- **UNTESTED-LIVE (theme readiness diagnostics):** verify theme IPC ping is false
+  before initial validation, true after a valid bundle and remains consistent
+  when a bad bundle is rejected. Inspect doctor warnings and pressed/disabled
+  gallery states on a disposable desktop.

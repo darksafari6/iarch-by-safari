@@ -607,7 +607,12 @@ def shell_diagnostics(env, dynamic_running=False, run=None):
             ipc = {'status': 'unavailable', 'detail': 'IPC did not report ready'}
         else:
             ipc = {'status': 'reachable', 'detail': None}
-    return {'tools': tools, 'font_assets': fonts, 'pack': pack, 'ipc': ipc}
+    warnings = []
+    if pack['status'] != 'valid':
+        warnings.append('No validated dynamic pack is selected; the shell uses safe defaults or retains its last accepted theme.')
+    if not all(fonts.values()):
+        warnings.append('One or more bundled fonts are missing; system font fallback will be used.')
+    return {'tools': tools, 'font_assets': fonts, 'pack': pack, 'ipc': ipc, 'warnings': warnings}
 
 
 def notification_owner_count(notification):
@@ -685,6 +690,8 @@ def cmd_shell(args: argparse.Namespace) -> int:
         if diagnostics['pack']['error']:
             print(f"    {diagnostics['pack']['error']}")
         print(f"  dynamic IPC: {diagnostics['ipc']['status']}")
+        for warning in diagnostics['warnings']:
+            print(f"  warning: {warning}")
         for problem in problems:
             print(f"  problem: {problem}")
         if not problems:

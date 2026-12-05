@@ -32,6 +32,7 @@ Item {
 
     function exercise(text) {
         let bundle = JSON.parse(text)
+        if (bridge.ipc.ping()) return "unloaded theme reported ready"
         let first = bridge.prepare(bundle.theme.id, false)
         if (!first.startsWith("pending:")) return "prepare rejected"
         let token = first.slice(8)
@@ -39,7 +40,7 @@ Item {
         bridge.process.running = false
         if (bridge.prepare(bundle.theme.id, false) !== "rejected") return "pending theme request replaced"
         bridge.process.exited(0, 0)
-        if (bridge.query(token) !== "ready" || !bridge.commit(token) || !runtime.ready) return "theme commit failed"
+        if (bridge.query(token) !== "ready" || !bridge.commit(token) || !runtime.ready || !bridge.ipc.ping()) return "theme commit failed"
         if (!registry.surfaces.bar.visible || !surfaces.ipc.close("bar") || registry.surfaces.bar.visible) return "surface close failed"
         if (!surfaces.ipc.toggle("bar") || !registry.surfaces.bar.visible || surfaces.ipc.open("invalid")) return "surface validation failed"
         let goodId = runtime.activeId

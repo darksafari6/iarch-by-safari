@@ -20,6 +20,7 @@ class ShellDoctorTests(unittest.TestCase):
             self.assertFalse(any(report['tools'].values()))
             self.assertEqual(report['pack']['status'], 'not-selected')
             self.assertEqual(report['ipc']['status'], 'not-checked')
+            self.assertTrue(any('safe defaults' in warning for warning in report['warnings']))
             self.assertTrue(all(report['font_assets'].values()))
 
     def test_invalid_pack_and_reachable_ipc_are_separate_facts(self):

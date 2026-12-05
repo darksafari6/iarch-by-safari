@@ -247,3 +247,9 @@ the respective adapters only while the sidebar is visible. The keyboard adapter
 now defers failed-start detection so a normal process exit does not erase a
 valid response or emit a second completion. Layout switching and night-light
 state changes are requests, not verified acknowledgements. UNTESTED-LIVE.
+
+The theme IPC `ping` reports ready only once the runtime accepted a validated
+bundle; it does not prove a visible window or notification ownership. Doctor
+warns when no valid dynamic pack is selected or bundled fonts are missing: the
+runtime may retain a previous valid theme or use safe defaults and system fonts.
+Live IPC and fallback rendering remain UNTESTED-LIVE.

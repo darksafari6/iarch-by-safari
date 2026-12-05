@@ -115,7 +115,10 @@ Window {
                 width: parent.width - 40
                 spacing: Runtime.Theme.spacingLarge
                 C.PillButton { text: "Disabled button"; enabled: false }
+                C.PillButton { text: "Pressed button"; down: true }
                 C.IconButton { iconText: "+"; Accessible.name: "Disabled add"; enabled: false }
+                C.RoundIconButton { iconText: "×"; Accessible.name: "Disabled close"; enabled: false }
+                C.WindowTile { text: "Disabled window"; iconText: "□"; enabled: false }
                 C.ToggleTile { label: "Disabled off"; enabled: false }
                 C.ToggleTile { label: "Disabled on"; checked: true; enabled: false }
                 C.ToggleCircle { label: "Off"; enabled: false }

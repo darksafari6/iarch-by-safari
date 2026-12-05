@@ -36,7 +36,7 @@ class ComponentTests(unittest.TestCase):
 
     def test_gallery_includes_accessible_control_states(self):
         gallery = (ROOT / 'iarch/shell/Gallery.qml').read_text()
-        for sample in ('Preview quality', 'Reduce motion', 'Disabled button', 'Disabled add', 'Disabled off', 'Disabled on',
+        for sample in ('Preview quality', 'Reduce motion', 'Disabled button', 'Pressed button', 'Disabled close', 'Disabled window', 'Disabled add', 'Disabled off', 'Disabled on',
                        'Minimum slider', 'Maximum slider', 'Empty progress', 'Complete progress',
                        'Filled text field', 'Disabled text field', 'selectedDay: 15'):
             self.assertIn(sample, gallery)
@@ -158,6 +158,7 @@ class ComponentTests(unittest.TestCase):
         bridge = (services / 'ThemeBridge.qml').read_text()
         self.assertIn('state === "pending" || worker.running', bridge)
         self.assertIn('output.text.length > 1048576', bridge)
+        self.assertIn('root.runtime.ready && root.helper', bridge)
 
     def test_surface_entrance_uses_pack_motion_and_accessibility_policy(self):
         entrance = (ROOT / 'iarch/shell/services/SurfaceEntrance.qml').read_text()

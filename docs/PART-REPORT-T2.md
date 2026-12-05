@@ -10,11 +10,11 @@ the default. Do not remove the guard based on this report.
 | Services | Partial | `services/Clock.qml`, `Stats.qml`, `Network.qml`, `Battery.qml`, `GameMode.qml`, `Audio.qml`, `Media.qml`, `Brightness.qml`, `Compositor.qml`; tested Python parsers/stores in `iarch/lib/shell_data.py` and `shell_store.py`. Sound, keyboard and idle adapters have since been added; capture, recorder and explicit input adapters now exist; visible-consumer wiring remains missing. Adapters are UNTESTED-LIVE. |
 | Components and gallery | Partial | `components/`, `Gallery.qml`, `GalleryShell.qml`, `scripts/iarch-shell.sh gallery`; `tests/test_shell_components.py` and icon/font tests. All types are present but not all variants, accessibility/state behavior and installed gallery operation are verified. |
 | Theme runtime | Partial | `runtime/Theme.qml`, `ThemeRuntime.qml`, `projection.js`, `registry.js`, `iarch/cli/shell_projection.py`; invalid projections are rejected, but shape, easing, surface motion, variant and sound metadata are now projected; fade/wipe/none transition overlays are implemented but not live-verified. Colour interpolation, startup and IPC are UNTESTED-LIVE. |
-| Motion | Partial | Eleven helpers including `ChamferReveal.qml` and `docs/SHELL-MOTION.md`; reduced-motion, masking and live behavior remain unverified. |
+| Motion | Done (UNTESTED-LIVE) | Eleven pure helpers including `ChamferReveal.qml`, reduced-motion fallback, easing, documentation and lint/harness tests. Masking, pointer behavior and live rendering remain unverified. |
 | Fonts and icons | Done (UNTESTED-LIVE) | Four OFL font files under `assets/fonts`, local SVGs with ISC/MIT notices under `assets/icons/shell`, Theme FontLoaders with bundled/system fallback, generated notices and hash/license/path tests. Live loading and rendering are unverified; installer copying belongs to Part 7. |
 | Quality/performance | Partial | `runtime/quality.js`, battery/game-mode inputs, `iarch-shell perf`; CPU/RSS and an opt-in Qt animation-frame interval are sampled; actual idle budgets and GPU rendering have not been measured. |
-| Doctor/docs | Partial | `iarch-doctor shell` prerequisite checks, `docs/SHELL-SERVICES.md`, `docs/COMPONENTS.md`, `docs/SHELL-MOTION.md`, `docs/UNVERIFIED.md` ENG-07–ENG-21. Additional diagnostics and a final report are still required. |
-| Tests and gates | Partial | Latest full Python suite: 2,434 tests passed, 8 skipped; 49 documents validated against 35 schemas. Component creation, theme swap and fake-I/O adapter/core harnesses also passed in a software-only Qt probe with synthetic GL/EGL/D-Bus stubs (not real graphics, D-Bus or Quickshell tests). Quickshell/compositor integration remains untested. All repository gates must be rerun after completing the part. |
+| Doctor/docs | Done (UNTESTED-LIVE) | `iarch-doctor shell` checks engine state, bus owner count, required helpers, font assets, selected pack and IPC. `docs/SHELL-SERVICES.md`, `docs/COMPONENTS.md`, `docs/SHELL-MOTION.md` and `docs/UNVERIFIED.md` document limitations and live checks. |
+| Tests and gates | Done (UNTESTED-LIVE) | Latest Python suite ran 2,552 tests, 12 skipped; 49 documents validated against 35 schemas. Repository workflow gates and changed QML lint passed. Offscreen QML tests skipped due to missing native libraries; compositor integration remains untested. Rerun gates after further changes. |
 
 **UNTESTED-LIVE:** all new Quickshell adapters, session startup, surface geometry,
 notification ownership, theme switching/rollback, sound, game and battery
@@ -326,3 +326,22 @@ with 13 skipped; shell syntax, shellcheck, shell tests, generators, schema,
 contrast, TOML, keybind, legacy and gitlink gates passed. Real compositor
 transitions and performance remain **UNTESTED-LIVE**. This does not complete
 the guarded session shell or the remaining Part 2 tasks.
+
+### Readiness diagnostics and gallery states
+
+Theme IPC `ping` now returns true only when a validated theme was accepted;
+reachable IPC alone is no longer reported as runtime readiness. Doctor warns
+about a missing/invalid selected pack and missing bundled fonts, explaining
+fallback without claiming which runtime state is active. The gallery adds
+pressed and disabled icon/window examples. Motion, fonts/icons, doctor/docs and
+the test/gate task are marked implemented, with live checks still UNTESTED-LIVE.
+
+Latest verification: 2,552 Python tests ran with 12 skipped, changed QML passed
+qmllint against mock types, and workflow shell, shellcheck, generator, schema,
+contrast, TOML, keybind, legacy and gitlink gates passed. The shell suite first
+failed one uninstall-output assertion when run concurrently with Python tests;
+it passed in isolation on retry. Offscreen Qt tests remain skipped, not passed.
+**UNTESTED-LIVE:** verify IPC ping before and after valid/invalid theme loading,
+doctor warnings, and the gallery states in a disposable compositor session.
+The readiness guard remains necessary: the session skeleton and remaining
+unchecked tasks are not complete.
