@@ -39,6 +39,40 @@ class ComponentTests(unittest.TestCase):
         self.assertIn('signal themeRequested(string themeId)', gallery)
         self.assertNotIn('import Quickshell', gallery)
 
+    def test_the_real_gallery_window_builds_and_shows_every_component(self):
+        """The gallery a person opens, not the offscreen one built for tests.
+
+        ``ComponentGallery.qml`` proves the component library builds. It does not
+        prove ``Gallery.qml`` — the window ``iarch-shell gallery`` launches — does,
+        and that file had only ever been read as text. Building it here means a
+        stage that references a type wrongly is caught without a compositor.
+        """
+        if qml_engine.ENGINE_UNAVAILABLE:
+            self.skipTest(qml_engine.ENGINE_UNAVAILABLE)
+        script = """
+import sys
+from PySide6.QtCore import QObject, QUrl
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtQml import QQmlEngine, QQmlComponent
+app = QGuiApplication([])
+engine = QQmlEngine(); engine.addImportPath(sys.argv[1])
+component = QQmlComponent(engine, QUrl.fromLocalFile(sys.argv[2]))
+obj = component.create()
+if obj is None:
+    print(*[e.toString() for e in component.errors()][:6], file=sys.stderr); sys.exit(1)
+print(len(obj.findChildren(QObject)))
+"""
+        result = subprocess.run([sys.executable, '-c', script, str(ROOT / 'tests/qml/stubs'),
+                                 str(ROOT / 'iarch/shell/Gallery.qml')],
+                                capture_output=True, text=True, env=qml_engine.engine_environment(), timeout=120)
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        # Every C.<Name> in Gallery.qml instantiates at least one object, so a
+        # window holding a few hundred is one that built its stages rather than
+        # a title bar and nothing else. The exact number is not asserted: a layout
+        # change is not a regression.
+        objects = int(result.stdout.strip().splitlines()[-1])
+        self.assertGreater(objects, 32 * 4, f'only {objects} objects: the gallery stages did not build')
+
     def test_gallery_includes_accessible_control_states(self):
         gallery = (ROOT / 'iarch/shell/Gallery.qml').read_text()
         for sample in ('Preview quality', 'Reduce motion', 'Disabled button', 'Pressed button', 'Disabled close', 'Disabled window', 'Disabled add', 'Disabled off', 'Disabled on',

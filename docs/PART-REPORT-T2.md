@@ -36,7 +36,7 @@ the fact that a check never ran.
 | 6. Fonts and icons | **Done; rendering UNTESTED-LIVE** | Four OFL faces vendored with licences, eight Lucide icons with the upstream licence, `FontLoader` with installed-family preference and system fallback, installer wiring. No glyph was rendered here |
 | 7. Quality, performance, battery | **Done; session budget UNTESTED-LIVE** | Four quality levels drive blur, shadows, shaders, spectrum rate, animation scale and cava config; game mode and low battery lower the effective level without rewriting the preference. See "Performance" below — the library half is now measured |
 | 8. Doctor and docs | **Done; live probes UNTESTED-LIVE** | `iarch-doctor shell` reports both engines, notification owner, cava/wf-recorder/grim/brightnessctl, the four fonts, pack validation, IPC and window mapping. `SHELL-SERVICES.md`, `COMPONENTS.md`, `SHELL-MOTION.md` |
-| 9. Tests and gates | **Done** | 2,605 tests, OK, 7 skipped (was 2,568 / 15 / plus the offscreen tests that had always skipped). See the commands below |
+| 9. Tests and gates | **Done** | 2,606 tests, OK, 7 skipped (was 2,568 / 15 / plus the offscreen tests that had always skipped). See the commands below |
 
 ## The seven defects the engine found
 
@@ -138,17 +138,17 @@ when it is absent); the script exists for sandboxes and for anyone reproducing t
 
 | Item | Result |
 | --- | --- |
-| `iarch-shell` starts, loads a test pack, the gallery shows all components | **Partial.** The launcher works and the gallery builds all 56 instances in a real QML engine. `iarch-shell start` is refused by the switch, correctly: the layer-shell window cannot be constructed without a compositor |
+| `iarch-shell` starts, loads a test pack, the gallery shows all components | **Partial, and precise about which half.** `iarch-shell gallery` runs `quickshell --path iarch/shell/GalleryShell.qml`; without quickshell it exits 127 saying so, which is the honest answer rather than a fallback. The two layers under it do build in a real engine here: `Gallery.qml` — the window that command opens — constructs with 856 objects and every one of its 32 `C.<Name>` stages, and `ComponentGallery.qml` builds all 56 instances. `iarch-shell start` is refused by the switch: the layer-shell window cannot be constructed without a compositor |
 | Switching the test pack at runtime changes colours, shapes and fonts without restarting | **Done for the runtime.** A bundle applies, a second one swaps the token, shape and motion values and the id, and a transition is requested. Whether the screen shows it is UNTESTED-LIVE |
 | A broken pack is rejected and the previous theme stays | **Done.** Unknown key, invented colour and malformed surface order are each refused with the previous id and tokens intact — asserted in the engine, from Python |
 | Services show graceful states when their tools are missing | **Done in code.** Each reports `available: false` with a message; `SurfaceContent.qml` renders twelve such states — "Battery", "Network", "Audio", "Bluetooth", "Brightness", "CPU", "Clock", "Date", "Compositor", "Timer", "Stopwatch" and "Tasks", each "<thing> unavailable" — plus "No media player" |
-| No hex colours outside `Theme.qml`; all tests pass; report written | **Done.** `tools/lint_no_hex_qml.py` exits 0; 2,605 tests pass; this file |
+| No hex colours outside `Theme.qml`; all tests pass; report written | **Done.** `tools/lint_no_hex_qml.py` exits 0; 2,606 tests pass; this file |
 
 ## Commands and results
 
 ```
 $ python -m unittest discover -s tests -p 'test_*.py'
-Ran 2605 tests in 135.327s
+Ran 2606 tests in 134.711s
 OK (skipped=7)
 
 # The seven skips, all named: 4 need luac (not installed here), 2 are the

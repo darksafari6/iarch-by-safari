@@ -84,7 +84,7 @@ compositor, a GPU or a real session and is recorded in `docs/UNVERIFIED.md`.
       lint and the gallery load are all covered. `tools/qml_engine_env.sh` installs the
       engine the offscreen tests need into a throwaway prefix, and CI installs the
       wheel plus four system packages so those tests run there rather than skipping.
-      Full suite: **2,605 tests, OK, 7 skipped**.
+      Full suite: **2,606 tests, OK, 7 skipped**.
 - [x] **Acceptance review and report.** `docs/PART-REPORT-T2.md` rewritten.
 
 ## What this pass changed, and why it is the important part
