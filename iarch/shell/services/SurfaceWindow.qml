@@ -15,6 +15,9 @@ PanelWindow {
     property var registry: null
     property var themeRuntime: null
     property bool preview: false
+    // Defense in depth: logical closure hides the backing window immediately,
+    // even while a lazy-loader destruction is still being processed.
+    visible: !!registry && !!registry.surfaces[surfaceName] && registry.surfaces[surfaceName].available && registry.surfaces[surfaceName].visible
     readonly property bool bar: surfaceName === "bar"
     readonly property bool overview: surfaceName === "overview"
     // A bar needs an edge to reserve space; center is a valid pack position

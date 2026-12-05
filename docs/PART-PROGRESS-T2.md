@@ -126,3 +126,6 @@ implemented and verified as described in the report.
 
 - Added explicit theme/surface IPC error reporting while retaining the prior
   accepted theme on failure. No tests run; UNTESTED-LIVE.
+
+- Bound each panel's visibility to its registry state as a second defense
+  against stale lazy windows. No tests run; UNTESTED-LIVE.

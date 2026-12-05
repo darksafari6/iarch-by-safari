@@ -644,3 +644,11 @@ exposes it separately from the request status. Surface IPC likewise exposes the
 registry's last error. No tests or lint were run per user instruction. Verify
 invalid packs, failed helpers and valid subsequent requests in a disposable
 session. The production guard and open acceptance items remain.
+
+### Surface visibility defense (UNTESTED-LIVE)
+
+Each backing panel now binds its own visibility to the registry in addition to
+the loader's cancellation logic. Closing a surface therefore hides an existing
+panel even before deferred destruction completes. No tests or lint were run per
+user instruction. Verify rapid open/close and theme changes in a disposable
+compositor session; the guarded startup and open acceptance items remain.
