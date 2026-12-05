@@ -101,3 +101,6 @@ implemented and verified as described in the report.
 
 - Added fixed-namespace compositor glass rules with an opaque quality fallback;
   live rendering and actual GPU cost are UNTESTED-LIVE. No tests run.
+
+- Aligned Dynamic entry-point preflight with XDG config discovery. No tests run;
+  session behavior remains UNTESTED-LIVE.

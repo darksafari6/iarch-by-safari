@@ -575,3 +575,10 @@ compositor avoids the GPU work. The layer rule, rendering and performance have
 not been tested live; no tests or lint were run per user instruction. Check
 rules and background rendering at every quality, on battery and in game mode,
 in a disposable session. The production guard remains and Part 2 is incomplete.
+
+### Config-location preflight
+
+The Dynamic shell entry-point lookup now honors an absolute `XDG_CONFIG_HOME`,
+matching the opt-in setup link. A relative value is refused rather than probing
+a different directory. This is a code change only; no tests or lint were run
+per user instruction. Config discovery and session startup remain UNTESTED-LIVE.

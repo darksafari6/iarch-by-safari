@@ -276,7 +276,10 @@ def _preflight(record: engines.Engine, env: Optional[Mapping[str, str]]) -> Opti
     """Why an engine could not run, or ``None`` when nothing is missing."""
     if runner.which(record.binary) is None:
         return f"`{record.binary}` is not installed"
-    entry = engines.shell_entry(record.id, env)
+    try:
+        entry = engines.shell_entry(record.id, env)
+    except ValueError as exc:
+        return str(exc)
     if entry is not None and not Path(entry).is_file():
         return (f"its entry point {entry} does not exist, so the engine has nothing to load "
                 "(the installer puts it there)")
