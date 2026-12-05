@@ -271,10 +271,9 @@ D-Bus reply is unknown, not an unowned name. Serialize Dynamic apply and rollbac
 using one private advisory state lock, rejecting a symlink lock path.
 
 **Limit.** The bus probe is a point-in-time check, not a bus-name reservation;
-other clients can take the name after it runs. The advisory lock does not cover
-Classic writers or external editors. Safe live handoff and cross-engine
-transaction coordination remain incomplete and are not grounds to enable the
-experimental session shell.
+other clients can take the name after it runs. The advisory lock covers cooperating Classic and Dynamic writers, not external
+editors or independent daemons. Live behavior remains unverified and is not
+grounds to enable the experimental session shell.
 
 ## D-T1-16 — Shared lock and explicit Dynamic opt-in
 
@@ -286,7 +285,76 @@ Dynamic engine also requires an explicit boolean `dynamic_engine_enabled` in
 mean false. This flag does not override the separate unfinished-shell guard.
 
 **Limit.** This is advisory and does not constrain independent programs, direct
-editing, or entry points that have not been integrated. The normal switch CLI
-now uses the experimental handoff/recovery primitive, but older programmatic
-switch and rollback entry points still use the legacy flow. Bus behavior remains
+editing, or entry points that have not been integrated. Both public programmatic and CLI switch/rollback entry points use the
+verified handoff/recovery primitive. Bus behavior remains
 UNTESTED-LIVE, and notification history is not transferred.
+
+## D-T1-18 — Refuse new session mutations while recovery is pending
+
+Classic and Dynamic theme entry points and shell switching check the handoff and
+transaction journals under the shared lock before mutating. Unreadable or
+unfinished records fail closed; dry runs and handoff recovery remain available.
+The Dynamic apply entry point requires explicit opt-in as well as the switcher;
+Dynamic rollback is not disabled when the opt-in is removed. This prevents a
+new cooperating operation from obscuring an interrupted one, but is not a
+a lock on independent editors or daemons. Bus and compositor behavior remains
+UNTESTED-LIVE.
+
+## D-T1-17 — Journal Dynamic apply before the first write
+
+Dynamic apply snapshots its output and rollback checkpoint into the shared
+transaction journal and checks output fingerprints before compensating; it
+refuses to overwrite subsequent edits. It requires a sole Dynamic shell owning
+notifications before apply and before publishing the new selection. Recovery
+is exposed as `iarch-theme recover ID`, restores the prior snapshot, asks the
+compositor to reload, compares errors, and verifies the prior owner. Cross-engine handoff, Classic apply, and explicit Dynamic rollback participate in
+recoverable journals; incomplete recovery remains open and must be retried. The feature flag and
+unfinished-shell guard stay in force; all live behavior is UNTESTED-LIVE.
+
+## D-T1-19 — Coordinated cross-engine recovery
+
+The transaction runner journals each handoff and theme step under the session
+lock, compensates in reverse, and restores the previous engine record. Classic
+presets stage in a temporary home before their journalled writes; Dynamic never
+writes Classic shell configuration. For legacy glass presets in a Hyprland session, verify ownership and reload
+inside the transaction and compensate on failure. Offline legacy invocations
+retain their historical best-effort post-commit reload; `--no-reload` skips it. Non-cooperating
+processes are outside the advisory lock; live behavior is UNTESTED-LIVE.
+
+## D-T1-20 — Install the experimental shell without enabling it
+
+Arch Extra lists `quickshell` 0.3.2-1 (package page checked 2026-11-09).
+The installer attempts a nonfatal toolkit install and links the repository config
+without replacing an existing user config; it never opts in or starts the engine.
+Settings offers an explicit preference with a shared-lock, atomic, backed-up write.
+The separate skeleton guard remains mandatory, and the opt-in alone never switches
+the running session. Fedora packaging and live installation/UI behavior are
+UNTESTED-LIVE.
+
+## D-T1-21 — Welcome card and guarded theme selection
+
+Settings Home offers a welcome card with the same explicit, default-off preference
+as Appearance; the installed-theme selector delegates to `iarch-theme apply`,
+never starts shell processes directly, and excludes planned packs. The existing
+v5 session has no first-login tour; adding a Home card does not claim one exists.
+The installer also attempts Arch Extra validation and preview dependencies. GTK
+interaction, toolkit installation and the complete session remain UNTESTED-LIVE.
+
+## D-T1-21 — First-run welcome card and live Classic reload
+
+The first Settings launch opens Home until the user completes its welcome card;
+completion is durable and does not enable or start the experimental engine. It
+does not automatically launch Settings at login. In a Hyprland session the legacy
+glass projection verifies ownership and compositor/shell reload before journal
+commit; offline invocations retain their compatibility behavior. Live GUI, bus
+and compositor behavior is UNTESTED-LIVE.
+
+## D-T2-01 — Demand-driven adapters and bounded helper requests
+
+The core's placeholder consumers activate brightness and Bluetooth only for the
+right sidebar, compositor data for the overview, and spectrum for the dock;
+media stays active while either the dock or right sidebar is visible. Network,
+statistics and theme validation requests time out and ignore a response after
+the timeout. Deferred failed-start checks avoid treating a normal exit as a
+failure before its exit signal. These are local fakes and lint checks, not proof
+of live Quickshell or process signal ordering; see ENG-29.

@@ -2,7 +2,8 @@
 # Copyright (C) 2026 Safari — GPL-3.0-or-later
 """Bounded JSON-in/JSON-out launcher calculation and search helper.
 
-This helper does not enumerate, launch, or interpret application commands.
+Desktop search reads local metadata only. Explicit activation delegates a checked
+application ID to gtk-launch without interpreting Exec or invoking a shell.
 """
 import json
 import sys
@@ -13,12 +14,17 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from iarch.lib.launcher_math import calculate, convert  # noqa: E402
 from iarch.lib.launcher_search import rank  # noqa: E402
+from iarch.lib import launcher_desktop  # noqa: E402
 
 
 def respond(request):
     if not isinstance(request, dict):
         raise ValueError('request must be an object')
     action = request.get('action')
+    if action == 'desktop-search' and set(request) == {'action', 'query'}:
+        return {'results': launcher_desktop.search(request['query'])}
+    if action == 'desktop-launch' and set(request) == {'action', 'id'}:
+        return launcher_desktop.launch(request['id'])
     if action == 'calculate' and set(request) == {'action', 'expression'}:
         return {'result': str(calculate(request['expression']))}
     if action == 'convert' and set(request) == {'action', 'expression', 'from', 'to'}:

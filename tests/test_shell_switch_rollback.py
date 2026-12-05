@@ -15,7 +15,7 @@ from iarch.cli import engine_state, shell_switch, theme_engine as engines  # noq
 class RollingBackByHand(unittest.TestCase):
     def switched(self, env, fake):
         session_fake.install_shell(env)
-        return shell_switch.switch("dynamic", env, run=fake.run, spawn=fake.spawn,
+        return shell_switch._switch_locked("dynamic", env, run=fake.run, spawn=fake.spawn,
                                    clock=fake.clock, sleep=fake.sleep)
 
     def test_rollback_restores_the_snapshotted_engine_and_stops_the_other(self):
@@ -23,7 +23,7 @@ class RollingBackByHand(unittest.TestCase):
                 session_fake.session(running={"noctalia": [111]}) as fake:
             self.switched(env, fake)
             self.assertEqual("dynamic", engine_state.selected_id(env))
-            report = shell_switch.rollback(env, run=fake.run, spawn=fake.spawn,
+            report = shell_switch._rollback_locked(env, run=fake.run, spawn=fake.spawn,
                                            clock=fake.clock, sleep=fake.sleep)
             self.assertEqual("rolled-back", report["verdict"])
             self.assertEqual("classic", engine_state.selected_id(env))
@@ -38,7 +38,7 @@ class RollingBackByHand(unittest.TestCase):
             def spawn(command):
                 self.assertEqual([], fake.pids("quickshell"))
                 return fake.spawn(command)
-            report = shell_switch.rollback(env, run=fake.run, spawn=spawn,
+            report = shell_switch._rollback_locked(env, run=fake.run, spawn=spawn,
                                            clock=fake.clock, sleep=fake.sleep)
             steps = [step["step"] for step in report["steps"]]
             self.assertLess(steps.index("stop-other"), steps.index("restart-previous"))
@@ -49,7 +49,7 @@ class RollingBackByHand(unittest.TestCase):
             session_fake.install_shell(env)
             engine_state.write_switch_snapshot("dynamic", [], {"engine": "dynamic"}, 10.0, env)
             with self.assertRaises(shell_switch.RefusedError) as caught:
-                shell_switch.rollback(env, run=fake.run, spawn=fake.spawn,
+                shell_switch._rollback_locked(env, run=fake.run, spawn=fake.spawn,
                                       clock=fake.clock, sleep=fake.sleep)
             self.assertIn("could not prove", str(caught.exception))
             self.assertEqual([], fake.spawned)
@@ -61,7 +61,7 @@ class RollingBackByHand(unittest.TestCase):
             self.switched(env, fake)
             fake.running["quickshell"] = []
             fake.start("noctalia", 111)
-            report = shell_switch.rollback(env, run=fake.run, spawn=fake.spawn,
+            report = shell_switch._rollback_locked(env, run=fake.run, spawn=fake.spawn,
                                            clock=fake.clock, sleep=fake.sleep)
             self.assertEqual(["already-running"], [step["step"] for step in report["steps"]][:1])
             self.assertEqual("classic", engine_state.selected_id(env))
@@ -70,7 +70,7 @@ class RollingBackByHand(unittest.TestCase):
     def test_rollback_with_no_snapshot_says_there_is_nothing_to_undo(self):
         with session_fake.environment() as env, session_fake.session() as fake:
             with self.assertRaises(shell_switch.SwitchError) as caught:
-                shell_switch.rollback(env, run=fake.run, spawn=fake.spawn)
+                shell_switch._rollback_locked(env, run=fake.run, spawn=fake.spawn)
             self.assertIn("no switch to roll back", str(caught.exception))
             self.assertIn(str(engines.switch_record_path(env)), str(caught.exception))
 
@@ -78,7 +78,7 @@ class RollingBackByHand(unittest.TestCase):
         with session_fake.environment() as env, session_fake.session() as fake:
             engine_state.write_switch_snapshot("plasma", [], {"engine": "classic"}, 10.0, env)
             with self.assertRaises(shell_switch.SwitchError) as caught:
-                shell_switch.rollback(env, run=fake.run, spawn=fake.spawn)
+                shell_switch._rollback_locked(env, run=fake.run, spawn=fake.spawn)
             self.assertIn("does not know", str(caught.exception))
             self.assertEqual([], fake.spawned)
 
@@ -89,7 +89,7 @@ class RollingBackByHand(unittest.TestCase):
             engine_state.write_switch_snapshot("classic", [111], {"engine": "classic"}, 10.0, env)
             fake.running["noctalia"] = []
             with self.assertRaises(shell_switch.RefusedError) as caught:
-                shell_switch.rollback(env, run=fake.run, spawn=fake.spawn,
+                shell_switch._rollback_locked(env, run=fake.run, spawn=fake.spawn,
                                       clock=fake.clock, sleep=fake.sleep)
             self.assertIn("could not be started", str(caught.exception))
 

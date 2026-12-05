@@ -10,22 +10,33 @@ QtObject {
     property string helper: ""
     property bool available: false
     property bool inFlight: false
+    property bool draining: false
+    property bool refreshPending: false
+    property int requestId: 0
     property string error: ""
     property var sample: ({})
     property var previousCpu: null
     property real cpuPercent: -1
     property int interval: 3000
     function refresh() {
-        if (active && helper && !reader.running) {
+        if (active && draining) { refreshPending = true; return }
+        if (active && helper && !inFlight && !reader.running) {
+            refreshPending = false
             reader.command = ["python3", helper]
+            requestId += 1
             inFlight = true
+            timeout.restart()
             reader.running = true
         }
     }
     onActiveChanged: {
         if (active && !helper) { available = false; error = "Statistics helper is unavailable" }
         else if (active) refresh()
-        else { inFlight = false; reader.running = false; previousCpu = null; cpuPercent = -1 }
+        else {
+            draining = draining || inFlight || reader.running
+            inFlight = false; refreshPending = false; timeout.stop(); reader.running = false
+            available = false; previousCpu = null; cpuPercent = -1
+        }
     }
     property Timer timer: Timer {
         interval: Math.max(1000, root.interval)
@@ -33,18 +44,39 @@ QtObject {
         running: root.active
         onTriggered: root.refresh()
     }
+    property Timer requestTimeout: Timer {
+        id: timeout
+        interval: 15000
+        onTriggered: {
+            if (!root.inFlight) return
+            root.inFlight = false
+            root.draining = true
+            root.available = false
+            root.error = "Statistics reader timed out"
+            reader.running = false
+        }
+    }
     property var process: Process {
         id: reader
         stdout: StdioCollector { id: output }
         onRunningChanged: {
             if (!running && root.inFlight) {
-                root.inFlight = false
-                root.available = false
-                root.error = "Unable to start statistics reader"
+                let request = root.requestId
+                Qt.callLater(function() {
+                    if (reader.running || !root.inFlight || root.requestId !== request) return
+                    root.inFlight = false; timeout.stop()
+                    root.available = false; root.error = "Unable to start statistics reader"
+                })
             }
         }
         onExited: function(exitCode, exitStatus) {
-            root.inFlight = false
+            if (root.draining) {
+                root.draining = false
+                if (root.active && root.refreshPending) Qt.callLater(root.refresh)
+                return
+            }
+            if (!root.inFlight) return
+            root.inFlight = false; timeout.stop()
             if (!root.active) return
             if (exitCode !== 0 || exitStatus !== 0) {
                 root.available = false

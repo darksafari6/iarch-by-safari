@@ -13,9 +13,11 @@ QtObject {
     property bool startedEvent: false
     property bool stopRequested: false
     property bool startupTimedOut: false
+    property int requestId: 0
     signal completed(bool success, string path)
     function start() {
         if (!available || state !== "idle") return false
+        requestId += 1
         state = "starting"; error = ""; startedEvent = false; stopRequested = false; startupTimedOut = false; lastPath = ""
         process.command = ["python3", helper]
         startupTimeout.restart()
@@ -37,7 +39,9 @@ QtObject {
             if (root.state !== "starting") return
             root.startupTimedOut = true
             root.error = "Recorder startup timed out"
+            root.state = "idle"
             process.running = false // SIGTERM; helper, if running, shuts down its child.
+            root.completed(false, "")
         }
     }
     property var processObject: Process {
@@ -47,7 +51,7 @@ QtObject {
                 try {
                     let event = JSON.parse(line)
                     if (event.status === "started" && root.state === "starting" && !root.startupTimedOut) {
-                        startupTimeout.stop()
+                        root.startupTimeout.stop()
                         root.startedEvent = true
                         root.state = "recording"
                         if (root.stopRequested) root.stop()
@@ -58,13 +62,18 @@ QtObject {
         }
         stderr: StdioCollector { id: errors }
         onRunningChanged: if (!running && root.state !== "idle") {
-            startupTimeout.stop()
-            root.state = "idle"
-            if (!root.error) root.error = "Recorder helper unavailable"
-            root.completed(false, "")
+            let request = root.requestId
+            Qt.callLater(function() {
+                if (process.running || root.state === "idle" || root.requestId !== request) return
+                root.startupTimeout.stop()
+                root.state = "idle"
+                if (!root.error) root.error = "Recorder helper unavailable"
+                root.completed(false, "")
+            })
         }
         onExited: function(exitCode, exitStatus) {
-            startupTimeout.stop()
+            if (root.state === "idle") return
+            root.startupTimeout.stop()
             let ok = exitCode === 0 && exitStatus === 0 && root.state === "stopping" && root.lastPath !== ""
             root.state = "idle"
             if (!ok) root.error = root.error || errors.text.slice(0, 500) || "Recording failed"

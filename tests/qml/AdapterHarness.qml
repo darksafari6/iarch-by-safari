@@ -2,27 +2,31 @@
 // Test harness with synthetic Quickshell.Io types; not a compositor or IPC test.
 import QtQuick
 import Quickshell.Services.Pipewire as PipewireStub
+import Quickshell.Hyprland as HyprlandStub
 import "../../iarch/shell/runtime" as Runtime
 import "../../iarch/shell/services" as Services
 
 Item {
     id: root
-    property var registry: Runtime.SurfaceRegistry { id: registry }
-    property var runtime: Runtime.ThemeRuntime { id: runtime; surfaceRegistry: registry }
-    property var bridge: Services.ThemeBridge { id: bridge; helper: "/fake/helper"; runtime: runtime }
-    property var surfaceIpc: Services.SurfaceIpc { id: surfaces; registry: registry }
-    property var preferences: Services.GameMode { id: preferences }
-    property var store: Services.LocalStore { id: store; helper: "/fake/helper"; kind: "timer" }
-    property var stats: Services.Stats { id: stats; helper: "/fake/stats" }
-    property var network: Services.Network { id: network; helper: "/fake/network" }
-    property var brightness: Services.Brightness { id: brightness }
-    property var audio: Services.Audio { id: audio }
-    property var input: Services.InputToggles { id: input; helper: "/fake/input" }
-    property var nightLight: Services.NightLight { id: nightLight; helper: "/fake/night-light" }
+    property var registryObject: Runtime.SurfaceRegistry { id: registry }
+    property var runtimeObject: Runtime.ThemeRuntime { id: runtime; surfaceRegistry: root.registryObject }
+    property var bridgeObject: Services.ThemeBridge { id: bridge; helper: "/fake/helper"; runtime: root.runtimeObject }
+    property var surfaceIpc: Services.SurfaceIpc { id: surfaces; registry: root.registryObject }
+    property var preferencesObject: Services.GameMode { id: preferences }
+    property var storeObject: Services.LocalStore { id: store; helper: "/fake/helper"; kind: "timer" }
+    property var statsObject: Services.Stats { id: stats; helper: "/fake/stats" }
+    property var networkObject: Services.Network { id: network; helper: "/fake/network" }
+    property var brightnessObject: Services.Brightness { id: brightness }
+    property var audioObject: Services.Audio { id: audio }
+    property int workspaceActivations: 0
+    property var fakeWorkspace: ({id: 3, activate: function() { root.workspaceActivations++ }})
+    property var compositorObject: Services.Compositor { id: compositor }
+    property var inputObject: Services.InputToggles { id: input; helper: "/fake/input" }
+    property var nightLightObject: Services.NightLight { id: nightLight; helper: "/fake/night-light" }
     property bool recordingSuccess: false
     property string recordingPath: ""
     property int recordingCompletions: 0
-    property var recorder: Services.Recorder {
+    property var recorderObject: Services.Recorder {
         id: recorder
         helper: "/fake/recorder"
         onCompleted: function(success, path) {
@@ -32,13 +36,24 @@ Item {
 
     function exercise(text) {
         let bundle = JSON.parse(text)
+        HyprlandStub.Hyprland.focusedMonitor = ({})
+        HyprlandStub.Hyprland.workspaces = ({values: [root.fakeWorkspace]})
+        if (compositor.activateWorkspace(3)) return "inactive compositor accepted request"
+        compositor.active = true
+        if (compositor.activateWorkspace(1) || compositor.activateWorkspace("3") || compositor.activateWorkspace(11)) return "invalid workspace accepted"
+        if (!compositor.activateWorkspace(3) || root.workspaceActivations !== 1) return "workspace activation failed"
+        HyprlandStub.Hyprland.workspaces = ({values: []})
+        if (compositor.activateWorkspace(3) || root.workspaceActivations !== 1) return "stale workspace accepted"
+        compositor.active = false
+        if (!bridge.ipc.hello() || bridge.ipc.ping()) return "transport and unloaded theme readiness confused"
         let first = bridge.prepare(bundle.theme.id, false)
         if (!first.startsWith("pending:")) return "prepare rejected"
         let token = first.slice(8)
         bridge.process.stdout.text = JSON.stringify(bundle)
-        bridge.process.exited(0, 0)
         bridge.process.running = false
-        if (bridge.query(token) !== "ready" || !bridge.commit(token) || !runtime.ready) return "theme commit failed"
+        if (bridge.prepare(bundle.theme.id, false) !== "rejected") return "pending theme request replaced"
+        bridge.process.exited(0, 0)
+        if (bridge.query(token) !== "ready" || !bridge.commit(token) || !runtime.ready || !bridge.ipc.ping()) return "theme commit failed"
         if (!registry.surfaces.bar.visible || !surfaces.ipc.close("bar") || registry.surfaces.bar.visible) return "surface close failed"
         if (!surfaces.ipc.toggle("bar") || !registry.surfaces.bar.visible || surfaces.ipc.open("invalid")) return "surface validation failed"
         let goodId = runtime.activeId
@@ -51,8 +66,9 @@ Item {
         if (bridge.query(second.slice(8)) !== "failed" || runtime.activeId !== goodId) return "invalid theme not rejected"
         let third = bridge.prepare(goodId, false)
         if (!third.startsWith("pending:")) return "third prepare rejected"
-        bridge.process.running = false // Simulated FailedToStart: no exited signal.
-        if (bridge.query(third.slice(8)) !== "failed") return "start failure not reported"
+        bridge.timeout.triggered()
+        bridge.process.exited(0, 0) // A late helper response must not apply after timeout.
+        if (bridge.query(third.slice(8)) !== "failed" || runtime.activeId !== goodId) return "theme timeout not preserved"
 
         preferences.file.fixtureText = '{"modes":{"game":{"active":true}},"animation":{"reduce_motion":true}}'
         preferences.file.loaded()
@@ -71,12 +87,16 @@ Item {
         store.child.running = false
         if (!store.available || store.busy || store.data.remaining !== 12) return "store response failed"
         if (!store.request({action: "read"})) return "second store request rejected"
-        store.child.running = false // Simulated FailedToStart.
-        if (store.busy || store.available || !store.error) return "store startup failure not reported"
+        store.requestTimeout.triggered()
+        store.child.exited(0, 0)
+        if (store.busy || store.available || store.error.indexOf("timed out") < 0) return "store timeout not preserved"
 
         stats.active = true
         stats.process.stdout.text = '{"cpu":[100,50],"memory":null,"disk":null,"temperature":null,"errors":{}}'
-        stats.process.exited(0, 0); stats.process.running = false
+        let statsRequest = stats.requestId
+        stats.process.running = false; stats.refresh()
+        if (stats.requestId !== statsRequest || stats.process.running) return "statistics request replaced before exit"
+        stats.process.exited(0, 0)
         if (!stats.available || stats.cpuPercent !== -1) return "first statistics sample failed"
         stats.refresh()
         stats.process.stdout.text = '{"cpu":[200,75],"memory":null,"disk":null,"temperature":null,"errors":{}}'
@@ -86,12 +106,19 @@ Item {
         stats.process.stdout.text = '{"errors":{}}'
         stats.process.exited(0, 0); stats.process.running = false
         if (stats.available || stats.error !== "Invalid statistics sample") return "bad statistics accepted"
+        stats.refresh()
+        stats.requestTimeout.triggered()
+        stats.process.exited(0, 0)
+        if (stats.available || stats.error !== "Statistics reader timed out") return "statistics timeout not preserved"
         stats.active = false
         if (stats.timer.running || stats.cpuPercent !== -1) return "statistics polling not paused"
 
         network.active = true
         network.process.stdout.text = '{"timestamp":1,"interfaces":{"wlan0":{"rx":100,"tx":200}},"networks":[{"active":true,"ssid":"Home","signal":70}],"available":true,"error":null}'
-        network.process.exited(0, 0); network.process.running = false
+        let networkRequest = network.requestId
+        network.process.running = false; network.refresh()
+        if (network.requestId !== networkRequest || network.process.running) return "network request replaced before exit"
+        network.process.exited(0, 0)
         if (!network.available || network.ssid !== "Home") return "network sample failed"
         network.refresh()
         network.process.stdout.text = '{"timestamp":3,"interfaces":{"wlan0":{"rx":300,"tx":260}},"networks":[],"available":true,"error":null}'
@@ -101,6 +128,10 @@ Item {
         network.process.stdout.text = '{"timestamp":4,"interfaces":{"wlan0":{"rx":"bad","tx":1}},"networks":[],"available":true,"error":null}'
         network.process.exited(0, 0); network.process.running = false
         if (network.available || network.error !== "Invalid network sample") return "bad network sample accepted"
+        network.refresh()
+        network.requestTimeout.triggered()
+        network.process.exited(0, 0)
+        if (network.available || network.error !== "Network reader timed out") return "network timeout not preserved"
         network.active = false
         if (network.timer.running || network.receivedPerSecond !== 0) return "network polling not paused"
 

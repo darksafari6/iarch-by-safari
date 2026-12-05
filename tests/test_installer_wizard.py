@@ -159,6 +159,60 @@ class TheStepList(unittest.TestCase):
     def titles(self) -> List[str]:
         return [match.group("title") for match in self.calls]
 
+    def test_experimental_shell_install_is_nonfatal_and_does_not_enable(self):
+        body = function('install_dynamic_shell')
+        self.assertIn('packages_install "experimental shell toolkit" quickshell python-jsonschema python-pillow', body)
+        self.assertIn('shell_setup.py', body)
+        self.assertNotIn('set_dynamic_engine_enabled', body)
+        self.assertNotIn('to dynamic', body)
+        self.assertRegex(TEXT, re.compile(r'^run_step\s+"Experimental shell"\s+install_dynamic_shell$', re.MULTILINE))
+
+    def test_experimental_shell_installer_links_without_enabling(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            script = function('install_dynamic_shell') + '''\n
+ACTUAL_USER=tester
+ACTUAL_USER_HOME="$TEST_HOME"
+REPO_DIR="$TEST_REPO"
+packages_install() { echo "package:$*"; }
+sudo() { shift 2; "$@"; }
+step_fail() { echo "$*"; }
+step_note() { echo "$*"; }
+record_installed_file() { echo "recorded:$*"; }
+install_dynamic_shell
+'''
+            result = subprocess.run(['bash', '-c', script], capture_output=True, text=True,
+                                    env={**os.environ, 'TEST_HOME': str(home), 'TEST_REPO': str(ROOT)})
+            self.assertEqual(0, result.returncode, result.stderr)
+            target = home / '.config/quickshell/iarch'
+            self.assertEqual(ROOT / 'iarch/shell', target.resolve())
+            self.assertIn('package:experimental shell toolkit quickshell python-jsonschema python-pillow', result.stdout)
+            self.assertIn('recorded:' + str(target), result.stdout)
+            self.assertFalse((home / '.config/iarch/dynamic-engine.json').exists())
+
+    def test_experimental_shell_installer_preserves_foreign_config(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            target = home / '.config/quickshell/iarch'
+            target.mkdir(parents=True)
+            (target / 'shell.qml').write_text('user file')
+            script = function('install_dynamic_shell') + '''\n
+ACTUAL_USER=tester
+ACTUAL_USER_HOME="$TEST_HOME"
+REPO_DIR="$TEST_REPO"
+packages_install() { return 0; }
+sudo() { shift 2; "$@"; }
+step_fail() { echo "$*"; }
+step_note() { echo "$*"; }
+record_installed_file() { echo recorded; }
+install_dynamic_shell
+'''
+            result = subprocess.run(['bash', '-c', script], capture_output=True, text=True,
+                                    env={**os.environ, 'TEST_HOME': str(home), 'TEST_REPO': str(ROOT)})
+            self.assertNotEqual(0, result.returncode)
+            self.assertEqual('user file', (target / 'shell.qml').read_text())
+            self.assertNotIn('recorded', result.stdout)
+
     def test_the_total_written_down_is_the_number_of_steps(self):
         total = re.search(r"^STEP_TOTAL=(\d+)$", TEXT, re.MULTILINE)
         self.assertIsNotNone(total, "STEP_TOTAL is not a literal assignment any more")

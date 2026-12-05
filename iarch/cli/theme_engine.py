@@ -34,7 +34,9 @@ engine's start command is the ``noctalia`` entry of ``data/design/startup.json``
 """
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from iarch.lib import configstore, dbus_probe, processes, runner
@@ -198,6 +200,14 @@ def config_dir_for(engine_id: str, env: Optional[Mapping[str, str]] = None) -> O
     if record is None or record.config_root is None:
         return None
     home = configstore.home_dir(env)
+    if engine_id == ENGINE_DYNAMIC:
+        environment = os.environ if env is None else env
+        raw = environment.get('XDG_CONFIG_HOME')
+        if raw:
+            root = Path(raw)
+            if not root.is_absolute():
+                raise ValueError('XDG_CONFIG_HOME must be absolute')
+            return root / 'quickshell' / QUICKSHELL_CONFIG_NAME
     return home / record.config_root
 
 

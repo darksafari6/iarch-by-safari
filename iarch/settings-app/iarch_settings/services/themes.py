@@ -31,6 +31,83 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from .. import paths
 from . import runner
 
+def welcome_pending(env=None) -> bool:
+    """Show the first-run tour until it has been explicitly dismissed."""
+    paths.add_repo_to_path()
+    from iarch.lib import configstore  # noqa: PLC0415
+    marker = configstore.state_dir(env) / 'welcome-complete.json'
+    if marker.is_symlink() or not marker.is_file():
+        return True
+    try:
+        return json.loads(marker.read_text(encoding='utf-8')) != {'schema_version': 1, 'complete': True}
+    except (OSError, ValueError):
+        return True
+
+
+def complete_welcome(env=None) -> runner.Outcome:
+    """Acknowledge the tour without enabling or switching a shell."""
+    paths.add_repo_to_path()
+    from iarch.lib import configstore  # noqa: PLC0415
+    try:
+        marker = configstore.state_dir(env) / 'welcome-complete.json'
+        if marker.is_symlink() or (marker.exists() and (not marker.is_file() or marker.stat().st_nlink != 1)):
+            raise ValueError('unsafe welcome state file')
+        configstore.atomic_write(marker, json.dumps({'schema_version': 1, 'complete': True}) + '\n',
+                                 validate_json=True, durable=True)
+    except (OSError, ValueError, RuntimeError) as exc:
+        return runner.Outcome([], runner.FAILED, reason=str(exc))
+    return runner.Outcome([], runner.OK, reason='Welcome tour completed')
+
+
+def dynamic_engine_enabled() -> bool:
+    """Read the opt-in; absent or invalid settings remain disabled."""
+    paths.add_repo_to_path()
+    from iarch.cli import engine_state  # noqa: PLC0415
+    return engine_state.dynamic_engine_enabled()
+
+
+def session_theme_choices() -> List[Tuple[str, str]]:
+    """Offer installed packs only, grouped by engine; planned packs are not usable."""
+    paths.add_repo_to_path()
+    from iarch.cli import theme_packs  # noqa: PLC0415
+    groups = theme_packs.catalogue()
+    choices = [("select", "Choose a theme")]
+    for group in ('classic', 'dynamic'):
+        for item in groups[group]:
+            if group == 'classic' or item['status'] in ('done', 'imported'):
+                choices.append((item['id'], f"{group.title()} — {item['name']}"))
+    return choices
+
+
+def apply_session_theme(theme_id: str) -> runner.Outcome:
+    """Delegate engine selection and transaction safety to the theme CLI."""
+    if theme_id == "select" or not theme_id or theme_id not in {choice[0] for choice in session_theme_choices()}:
+        return runner.Outcome([], runner.FAILED, reason='Choose an installed theme')
+    return runner.python_tool(paths.cli_module_path(THEME_TOOL), ['apply', theme_id], timeout=180.0)
+
+
+def dynamic_catalogue_text() -> str:
+    """Show planned and imported packs without pretending they are ready to apply."""
+    paths.add_repo_to_path()
+    from iarch.cli import theme_packs  # noqa: PLC0415
+    try:
+        packs = theme_packs.catalogue()['dynamic']
+    except (OSError, ValueError, ImportError):
+        return 'Theme catalogue is unavailable'
+    return ', '.join(f"{item['name']} ({item['status']})" for item in packs) or 'No Dynamic packs found'
+
+
+def set_dynamic_engine_enabled(enabled: bool) -> runner.Outcome:
+    """Change only the opt-in, not the active shell or readiness guard."""
+    paths.add_repo_to_path()
+    from iarch.cli import engine_state  # noqa: PLC0415
+    try:
+        engine_state.set_dynamic_engine_enabled(enabled)
+    except (OSError, ValueError, RuntimeError) as exc:
+        return runner.Outcome([], runner.FAILED, reason=str(exc))
+    return runner.Outcome([], runner.OK, reason='Preference saved; the current shell was not changed')
+
+
 THEME_TOOL = "theme"
 ANIM_TOOL = "iarch_anim"
 FONTCONFIG_TOOL = "gen_fontconfig"

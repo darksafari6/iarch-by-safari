@@ -1,4 +1,5 @@
 // Copyright (C) 2026 Safari — GPL-3.0-or-later
+// Themed determinate and indeterminate progress with a reduced-motion fallback.
 import QtQuick
 import QtQuick.Controls as Controls
 import "../runtime" as Runtime
@@ -7,6 +8,21 @@ Controls.ProgressBar {
     id: root
     implicitWidth: 180
     implicitHeight: 8
+    property real phase: 0
     background: Rectangle { radius: height / 2; color: Runtime.Theme.surface; border.color: Runtime.Theme.outline }
-    contentItem: Item { Rectangle { width: parent.width * root.visualPosition; height: parent.height; radius: height / 2; color: Runtime.Theme.accent } }
+    contentItem: Item {
+        Rectangle {
+            width: root.indeterminate ? parent.width * 0.3 : parent.width * root.visualPosition
+            height: parent.height
+            x: root.indeterminate ? (parent.width - width) * (Runtime.Theme.animationsEnabled ? root.phase : 0.5) : 0
+            radius: height / 2
+            color: Runtime.Theme.accent
+        }
+    }
+    SequentialAnimation on phase {
+        running: root.indeterminate && root.visible && Runtime.Theme.animationsEnabled
+        loops: Animation.Infinite
+        NumberAnimation { from: 0; to: 1; duration: Math.max(1, Runtime.Theme.durationSlow * 3); easing.type: Runtime.Theme.easing }
+        NumberAnimation { from: 1; to: 0; duration: Math.max(1, Runtime.Theme.durationSlow * 3); easing.type: Runtime.Theme.easing }
+    }
 }

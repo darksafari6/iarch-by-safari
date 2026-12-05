@@ -12,7 +12,12 @@ function configure(layout, previous) {
             ["top", "bottom", "left", "right", "center"].indexOf(value.position) < 0 ||
             typeof value.size !== "string" || value.size.length > 120 || !/^[a-z][a-z0-9-]*$/.test(value.size) ||
             !Array.isArray(value.order) || !value.order.every(function (x) { return typeof x === "string" && x.length <= 120 && /^[a-z][a-z0-9-]*$/.test(x) }) || new Set(value.order).size !== value.order.length) return null
-        result[name] = {available: value.enabled, visible: value.enabled && (previous && previous[name] ? previous[name].visible === true : name === "bar"), variant: value.variant, position: value.position, size: value.size, order: value.order.slice()}
+        // Preserve an open/closed choice only while a surface remains enabled.
+        // A newly enabled bar must become visible even if the previous theme
+        // had a disabled bar entry in the registry.
+        let old = previous && previous[name]
+        let visible = old && old.available === true ? old.visible === true : name === "bar"
+        result[name] = {available: value.enabled, visible: value.enabled && visible, variant: value.variant, position: value.position, size: value.size, order: value.order.slice()}
     }
     return result
 }

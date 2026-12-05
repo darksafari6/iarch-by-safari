@@ -10,5 +10,5 @@ LocalStore {
     function pause() { return request({action: "pause"}) }
     function reset() { return request({action: "reset"}) }
     property Timer ticker: Timer { interval: 1000; repeat: true; running: root.active; onTriggered: root.now = Date.now() / 1000 }
-    onActiveChanged: { if (active) { now = Date.now() / 1000; request({action: "read"}) } }
+    onActiveChanged: { if (active) now = Date.now() / 1000 }
 }

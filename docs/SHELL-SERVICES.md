@@ -92,15 +92,19 @@ store; valid, missing, unreadable and symlinked files are not reset. The backup
 retains its original permissions and may contain personal data. For example:
 `printf '%s' '{"action":"recover"}' | python3 iarch/cli/shell_store_cli.py todo`.
 The response includes the backup path. Recovery is never automatic. Timers use
-wall-clock deadlines, so a clock adjustment changes their displayed time. Their
-The placeholder left sidebar activates todo and displays a task count; timer
-and stopwatch remain inactive until a consumer opts in.
+wall-clock deadlines, so a clock adjustment changes their displayed time. The
+placeholder left sidebar activates todo, timer and stopwatch while visible and
+displays their status. A refresh requested during an operation is queued; a
+store timeout reports uncertainty because a write may already have completed.
+Live process and persistence behavior remain UNTESTED-LIVE.
 
 `Notifications.qml` is an opt-in experimental notification-server adapter,
 not a replacement for the running Classic server. It persists non-transient
-notifications privately and serializes writers, bounds the queue and history,
-and does not advertise image or action UI. It must not be enabled while Classic
-owns the notification bus; ownership handover and rendering are untested.
+notifications privately and serializes writers, and bounds the queue and history.
+When the right sidebar is visible, its notification view can show actions and
+local images and advertises those capabilities; while hidden they are not
+advertised. It must not be enabled while Classic owns the notification bus;
+ownership handover, capability changes, image providers and rendering are untested.
 `IARCH_ENABLE_NOTIFICATIONS=1` is a developer-only switch, not a readiness claim.
 
 `Visualizer.qml` reads bounded-shape Cava raw ASCII frames with a dedicated
@@ -214,3 +218,105 @@ This is a point-in-time observation, not a lease or handoff mechanism; ownership
 may change later. Upstream server registration can retry after another server
 exits, so this does **not** make it safe to run the adapter alongside Classic.
 The guard and developer-only opt-in remain. UNTESTED-LIVE.
+
+### Core preview controls
+
+The minimal pure-QML status view now exposes user-initiated output mute/volume,
+media playback, a five-minute timer preset and start/pause, stopwatch
+start/pause/reset, and todo add/toggle. Disabled or busy adapters disable their
+controls; media buttons also respect player capabilities. State-changing calls
+are requests, not acknowledgements. Todo text stays in the entry field so a
+failed request does not silently lose it. The panes scroll to expose controls
+in small windows. They are a core preview, not the finished surfaces specified
+in later parts. All device controls, focus behavior and persistence remain
+**UNTESTED-LIVE**.
+
+`iarch-doctor shell` reports the number of owners of the well-known notification
+bus name as zero, one or unknown. This is not a count of other running daemons;
+the separate competing-process probe reports those where detectable.
+
+The preview's right sidebar also offers explicitly requested Bluetooth power and
+brightness controls. Buttons wrap in narrow panels; brightness is applied on
+slider release (or a keyboard movement) and the adapter bounds read/write
+helpers to ten seconds. A timed-out write can still have taken effect. These
+controls and helper lifecycles remain UNTESTED-LIVE.
+
+The right-sidebar preview additionally requests the next keyboard layout and
+can enable a fixed 4500 K night-light or disable it. These controls activate
+the respective adapters only while the sidebar is visible. The keyboard adapter
+now defers failed-start detection so a normal process exit does not erase a
+valid response or emit a second completion. Layout switching and night-light
+state changes are requests, not verified acknowledgements. UNTESTED-LIVE.
+
+The theme IPC `ping` reports ready only once the runtime accepted a validated
+bundle; it does not prove a visible window or notification ownership. Doctor
+warns when no valid dynamic pack is selected or bundled fonts are missing: the
+runtime may retain a previous valid theme or use safe defaults and system fonts.
+Live IPC and fallback rendering remain UNTESTED-LIVE.
+
+### Core preview navigation
+
+The bar exposes explicit toggle requests for enabled overview, Today, system
+status and media panes. Buttons reflect registry visibility and do not change
+surface state until activated. In the isolated reference preview only, those
+panes are enabled in an in-memory copy of the reference layout; the selected
+session pack is not modified. Today shows the current month. The preview remains
+non-exclusive and does not own the notification bus. **UNTESTED-LIVE:** panel
+placement, pointer and keyboard interaction, and calendar updates on Hyprland.
+
+The core preview overview now displays a bounded list of live window titles and
+an indicator for tracked workspaces. Activating a workspace is an explicit user
+request and is allowed only when a current workspace object with a numeric ID
+from one through ten exposes `activate()`. Missing or stale workspaces are
+refused; no dispatcher command is constructed. Window tiles are read-only.
+Workspace activation changes the real compositor even in preview mode.
+The object properties and workspace `activate()` were checked against pinned
+Quickshell source at commit `9b0f339b19057f4731bf3b48293307d7ef241671`,
+`src/wayland/hyprland/ipc/{qml,workspace,hyprland_toplevel}.hpp`; actual events,
+model updates, rendering, and activation are **UNTESTED-LIVE**.
+
+`iarch.theme.hello` confirms only that the bridge and helper are configured;
+`ping` additionally requires a validated loaded theme. The guarded switch uses
+the latter for standalone starts and the former during coordinated theme apply,
+whose transaction separately requires theme acknowledgement. Neither response
+proves a window is actually visible. Both are **UNTESTED-LIVE**.
+
+### Visible diagnostics and input controls
+
+The right sidebar shows adapter errors without treating missing optional tools as
+fatal. Its input and idle adapters are active only while that sidebar is open.
+The input selector requires a discovered pointer, and disabling it requires an
+explicit confirmation. The request has no compositor readback; use a separate
+keyboard or pointer to recover if needed. The idle monitor is observational and
+performs no lock or power action. Both integrations are **UNTESTED-LIVE**.
+
+The doctor additionally asks the Dynamic theme IPC for `sessionReady` after a
+successful theme ping. It reports whether the shell sees a visible backing
+window, not whether the compositor actually presented a frame. An older or
+unresponsive shell can return unavailable; this observation does not bypass the
+production startup guard or alter the doctor's engine-ownership verdict.
+
+Visualizer capture uses effective-quality Cava configurations at 10, 24, 40,
+and 60 frames per second. It stops with its consumer, and restarts on quality
+changes. Spectrum smoothing stops its timer once samples converge; reduced
+motion has a static fallback. CPU and frame-rate savings have not been measured.
+All of these integrations are **UNTESTED-LIVE**.
+
+The stats and network adapters serialize a cancelled or timed-out process before
+starting another sample. If a child never produces an exit event after it is
+cancelled, the affected adapter remains unavailable until the shell is restarted
+rather than risking attribution of a stale result to a newer request. This
+fail-closed behavior and rapid hide/reopen are **UNTESTED-LIVE**.
+
+For a glass pack with compositor blur enabled, the generated Dynamic compositor
+projection includes a layer rule matching only the shell's fixed session
+namespaces (not preview namespaces). The Qt surface is translucent only when the
+effective quality allows blur, and otherwise paints opaque. Changing quality
+cannot change an already connected layer-shell namespace; an opaque fallback is
+not proof that the compositor skips the underlying blur work. Hyprland layer
+rule behavior, appearance and GPU cost remain **UNTESTED-LIVE**.
+
+The network helper also asks NetworkManager for its general connection state,
+separately from the Wi-Fi list and local throughput counters. A missing Wi-Fi
+interface need not hide a successfully read general state. Both commands are
+bounded and run only while a consumer is visible. UNTESTED-LIVE.

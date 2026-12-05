@@ -5,6 +5,7 @@ import "../runtime" as Runtime
 
 Controls.Slider {
     id: root
+    opacity: enabled ? 1 : 0.55
     implicitWidth: 180
     implicitHeight: 32
     focusPolicy: Qt.StrongFocus

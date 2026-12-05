@@ -102,6 +102,13 @@ def actions(docs, env=None):
                        ('QT_CURSOR_THEME', cursor_name), ('XCURSOR_SIZE', str(cursor_size)),
                        ('HYPRCURSOR_SIZE', str(cursor_size)), ('QT_CURSOR_SIZE', str(cursor_size))):
         head += 'hl.env(' + json.dumps(key) + ', ' + json.dumps(value) + ')\n'
+    # Shell-owned layer namespaces are fixed strings, never supplied by a pack.
+    # Hyprland performs the background blur; Qt cannot blur the desktop behind
+    # its own window. Preview layers have separate namespaces and are excluded.
+    if theme['surfaceStyle'] == 'glass' and hypr['blur']['enabled']:
+        head += ('hl.layer_rule({ name = "iarch-dynamic-shell-glass", '
+                 'match = { namespace = "^ishell-(bar|overview|sidebar-right|sidebar-left|dock|osk)$" }, '
+                 'blur = true, ignore_alpha = 0.02, xray = true })\n')
     preset = gen_animations_lua.load_preset(hypr['animations']['preset'])
     preset = copy.deepcopy(preset)
     preset['master'] = hypr['animations']['enabled']

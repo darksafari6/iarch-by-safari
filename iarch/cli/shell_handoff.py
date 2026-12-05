@@ -45,8 +45,9 @@ class NameOwnerProbe:
 
 class ProcessControl:
     """Use configuration-scoped process scans and the existing shell helpers."""
-    def __init__(self, run=None, spawn=None, clock=None, sleep=None, env=None):
+    def __init__(self, run=None, spawn=None, clock=None, sleep=None, env=None, require_theme=True):
         self.run, self.spawn, self.env = run, spawn, env
+        self.require_theme = require_theme
         self.clock, self.sleep = clock or time.monotonic, sleep or time.sleep
 
     def pids(self, name):
@@ -54,6 +55,18 @@ class ProcessControl:
         if not scan.searched:
             raise RuntimeError('cannot identify shell processes: ' + str(scan.note))
         return list(scan.pids)
+
+    def ready(self, name):
+        """A Dynamic process must expose the expected shell IPC, not only a bus name."""
+        if name != theme_engine.ENGINE_DYNAMIC:
+            return True
+        # Standalone starts must expose a theme-backed visible window as well
+        # as transport. Coordinated applies cannot require this until the new
+        # theme has been committed; they use the transport-only handshake here.
+        method = 'sessionReady' if self.require_theme else 'hello'
+        answer = theme_engine.ipc_call(theme_engine.IPC_TARGET_THEME, method, run=self.run)
+        return bool(answer is not None and not answer.timed_out and answer.ok
+                    and answer.stdout.strip().lower() == 'true')
 
     def stop(self, name):
         record = theme_engine.engine(name)
@@ -68,7 +81,21 @@ class ProcessControl:
         missing = shell_switch._preflight(record, self.env)
         if missing:
             raise RuntimeError(f'{record.name} cannot start: {missing}')
-        return engine_steps.start(record, spawn=self.spawn)['started']
+        spawn = self.spawn
+        if spawn is None and name == theme_engine.ENGINE_DYNAMIC:
+            # The session entry needs both its repository helpers and the
+            # notification service. Set these only for the verified handoff,
+            # never globally or for isolated previews.
+            import os
+            from pathlib import Path
+            from iarch.lib import processes
+            child_env = dict(os.environ)
+            if self.env is not None:
+                child_env.update(self.env)
+            child_env['IARCH_SHELL_ROOT'] = str(Path(__file__).resolve().parents[2])
+            child_env['IARCH_ENABLE_NOTIFICATIONS'] = '1'
+            spawn = lambda command: processes.spawn(command, env=child_env)
+        return engine_steps.start(record, spawn=spawn)['started']
 
 
 def _write(env, state, phase):
@@ -100,6 +127,25 @@ def _claimed(control, name, owner):
     return owner.unique_name is not None and owner.pid in control.pids(name)
 
 
+def _wait_ready(control, probe, name, seconds, clock, sleep):
+    """Wait for shell IPC while repeatedly checking the notification owner."""
+    deadline = clock() + seconds
+    while True:
+        owner = probe.get()
+        if not owner.known or not _claimed(control, name, owner):
+            raise RuntimeError('notification ownership changed before shell readiness')
+        if control.ready(name):
+            # IPC is a separate observation; do not publish success if the
+            # owner or process changed during the IPC call.
+            owner = probe.get()
+            if not owner.known or not _claimed(control, name, owner):
+                raise RuntimeError('notification ownership changed during shell readiness')
+            return
+        if clock() >= deadline:
+            raise RuntimeError('shell IPC readiness timed out')
+        sleep(min(INTERVAL_SECONDS, max(0.0, deadline - clock())))
+
+
 def _restore(state, env, probe, control, clock, sleep):
     old, new = state['previous_engine'], state['target_engine']
     _write(env, state, 'ROLLING_BACK')
@@ -116,6 +162,7 @@ def _restore(state, env, probe, control, clock, sleep):
         if not control.start(old):
             raise RuntimeError('previous engine could not be restarted')
     _wait(probe, lambda owner: _claimed(control, old, owner), CLAIM_SECONDS, clock, sleep)
+    _wait_ready(control, probe, old, CLAIM_SECONDS, clock, sleep)
     if control.pids(new) or len(control.pids(old)) != 1:
         raise RuntimeError('recovery did not produce exactly one previous engine')
     engine_state.write_engine_record(old, state.get('previous_record', {}).get('previous'), env=env)
@@ -135,6 +182,12 @@ def handoff(old, new, *, env=None, probe=None, control=None, clock=None, sleep=N
     if old == new or not theme_engine.engine(old) or not theme_engine.engine(new):
         raise ValueError('handoff needs two distinct known engines')
     with session_lock.session_lock(env):
+        # The direct programmatic entry point must not bypass transaction checks.
+        from iarch.lib import theme_transaction
+        try:
+            theme_transaction.assert_finished(env)
+        except theme_transaction.TransactionError as exc:
+            raise HandoffError(f'{exc}; inspect the theme transaction journal', {}) from exc
         journal = theme_engine.switch_record_path(env)
         prior = engine_state.switch_record(env)
         if journal.is_symlink() or (journal.exists() and prior is None):
@@ -162,6 +215,7 @@ def handoff(old, new, *, env=None, probe=None, control=None, clock=None, sleep=N
                 raise RuntimeError('target engine did not start')
             _write(env, state, 'WAITING_CLAIM')
             _wait(probe, lambda owner: _claimed(control, new, owner), claim_seconds, clock, sleep)
+            _wait_ready(control, probe, new, claim_seconds, clock, sleep)
             if len(control.pids(new)) != 1 or control.pids(old):
                 raise RuntimeError('expected exactly one target engine')
             engine_state.write_engine_record(new, old, env=env)

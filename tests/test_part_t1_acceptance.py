@@ -41,6 +41,9 @@ class PartT1Acceptance(unittest.TestCase):
                 path.write_text(json.dumps(data))
             env = {'HOME': temp, 'IARCH_CONFIG_DIR': str(root / '.config/iarch'),
                    'IARCH_STATE_DIR': str(root / '.local/state/iarch')}
+            flag = Path(env['IARCH_CONFIG_DIR']) / 'dynamic-engine.json'
+            flag.parent.mkdir(parents=True)
+            flag.write_text('{"dynamic_engine_enabled": true}')
             def fake(command, timeout):
                 if command[0] == 'quickshell':
                     return Answer(tuple(command), 1)

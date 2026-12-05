@@ -45,7 +45,7 @@ from ..gtkenv import Adw, Gdk, Gio, GLib, Gtk
 from ..pages import DEFAULT_PAGE, PAGES
 from ..pages import build as build_page
 from ..pages.plan import RESPONSE_CANCEL, RESPONSE_CONFIRM, Context
-from ..services import config_store, gtk_settings
+from ..services import config_store, gtk_settings, themes
 from . import Renderer
 
 __all__ = ("Window", "WINDOW_WIDTH", "WINDOW_HEIGHT", "MINIMUM_WIDTH", "MINIMUM_HEIGHT",
@@ -305,6 +305,11 @@ class Window:
         since gone; an unknown id falls back to :data:`DEFAULT_PAGE` rather than to an
         empty pane.
         """
+        try:
+            if themes.welcome_pending(self.env):
+                return DEFAULT_PAGE
+        except (OSError, ValueError, RuntimeError):
+            return DEFAULT_PAGE
         remembered = str(self.context.value("app.last_page") or "").strip()
         if remembered in self.pages:
             return remembered

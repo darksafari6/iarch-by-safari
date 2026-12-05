@@ -67,13 +67,16 @@ def switch(target_id: str, env: Optional[Mapping[str, str]] = None, *,
            sleep: Optional[Callable[[float], None]] = None, budget: float = BUDGET_SECONDS,
            grace: float = engine_steps.STOP_GRACE_SECONDS,
            dry_run: bool = False) -> Dict[str, Any]:
-    """Serialize shell switches with cooperating theme transactions."""
-    kwargs = dict(run=run, spawn=spawn, clock=clock, sleep=sleep, budget=budget,
-                  grace=grace, dry_run=dry_run)
+    """Switch through the same verified notification handoff as the CLI.
+
+    ``grace`` remains accepted for source compatibility; handoff process control
+    uses its own bounded stop grace. Dry runs do not mutate the session.
+    """
     if dry_run:
-        return _switch_locked(target_id, env, **kwargs)
-    with session_lock.session_lock(env):
-        return _switch_locked(target_id, env, **kwargs)
+        return _switch_locked(target_id, env, run=run, spawn=spawn, clock=clock,
+                              sleep=sleep, budget=budget, grace=grace, dry_run=True)
+    return verified_switch(target_id, env, run=run, spawn=spawn, clock=clock,
+                           sleep=sleep, budget=budget)
 
 
 def _switch_locked(target_id: str, env: Optional[Mapping[str, str]] = None, *,
@@ -200,7 +203,7 @@ def _switch_locked(target_id: str, env: Optional[Mapping[str, str]] = None, *,
 
 
 def verified_switch(target_id, env=None, *, run=None, spawn=None, clock=None, sleep=None,
-                    budget=BUDGET_SECONDS, dry_run=False):
+                    budget=BUDGET_SECONDS, dry_run=False, coordinated=False):
     """Switch via journalled notification handoff; refuse without proof of ownership."""
     from iarch.cli import shell_handoff
     clock, sleep = clock or time.monotonic, sleep or time.sleep
@@ -208,9 +211,23 @@ def verified_switch(target_id, env=None, *, run=None, spawn=None, clock=None, sl
         return _switch_locked(target_id, env, run=run, spawn=spawn, clock=clock,
                               sleep=sleep, budget=budget, dry_run=True)
     with session_lock.session_lock(env):
+        from iarch.cli import session_guard
+        session_guard.assert_ready(env)
         report = _switch_locked(target_id, env, run=run, spawn=spawn, clock=clock,
                                 sleep=sleep, budget=budget, dry_run=True)
         report['dry_run'] = False
+        # Standalone starts must have a selected, valid Dynamic pack before
+        # stopping the working shell. Coordinated apply publishes its selection
+        # only after its separate theme IPC acknowledgement succeeds.
+        if target_id == engines.ENGINE_DYNAMIC and not coordinated:
+            from iarch.cli import shell_projection
+            try:
+                bundle = shell_projection.build(env=env)
+                if not bundle['surfaces']['bar']['enabled']:
+                    raise ValueError('the selected Dynamic theme has no enabled startup bar')
+            except (ValueError, OSError, ImportError) as exc:
+                report['verdict'] = 'refused'
+                raise RefusedError(f'no valid selected Dynamic theme: {exc}; nothing was stopped', report) from exc
         if report['verdict'] == 'already':
             before = report['before']
             pids = before['engines'][target_id]['pids']
@@ -218,6 +235,10 @@ def verified_switch(target_id, env=None, *, run=None, spawn=None, clock=None, sl
             if (len(pids) != 1 or not owner.get('searched') or not owner.get('unique_name')
                     or owner.get('pid') not in pids):
                 raise RefusedError('cannot verify the running engine owns notifications', report)
+            if target_id == engines.ENGINE_DYNAMIC and not coordinated:
+                control = shell_handoff.ProcessControl(run=run, env=env)
+                if not control.ready(target_id):
+                    raise RefusedError('running Dynamic shell has no ready theme', report)
             if before['record']['engine'] != target_id:
                 engine_state.write_engine_record(target_id, before['record']['engine'], env=env)
                 report['steps'].append({'step': 'record', 'engine': target_id,
@@ -226,7 +247,8 @@ def verified_switch(target_id, env=None, *, run=None, spawn=None, clock=None, sl
         alive = engine_state.running_ids(report['before'])
         if len(alive) != 1:
             raise RefusedError('cannot hand off without exactly one running engine', report)
-        control = shell_handoff.ProcessControl(run=run, spawn=spawn, clock=clock, sleep=sleep, env=env)
+        control = shell_handoff.ProcessControl(run=run, spawn=spawn, clock=clock, sleep=sleep, env=env,
+                                               require_theme=not coordinated)
         probe = shell_handoff.NameOwnerProbe(run=run)
         try:
             state = shell_handoff.handoff(alive[0], target_id, env=env, probe=probe,
@@ -254,7 +276,10 @@ def _preflight(record: engines.Engine, env: Optional[Mapping[str, str]]) -> Opti
     """Why an engine could not run, or ``None`` when nothing is missing."""
     if runner.which(record.binary) is None:
         return f"`{record.binary}` is not installed"
-    entry = engines.shell_entry(record.id, env)
+    try:
+        entry = engines.shell_entry(record.id, env)
+    except ValueError as exc:
+        return str(exc)
     if entry is not None and not Path(entry).is_file():
         return (f"its entry point {entry} does not exist, so the engine has nothing to load "
                 "(the installer puts it there)")
@@ -324,9 +349,21 @@ def rollback(env: Optional[Mapping[str, str]] = None, *,
              clock: Optional[Callable[[], float]] = None,
              sleep: Optional[Callable[[float], None]] = None,
              budget: float = BUDGET_SECONDS) -> Dict[str, Any]:
-    """Serialize manual rollback with other session-changing operations."""
+    """Restore the previous engine through a verified reverse handoff."""
     with session_lock.session_lock(env):
-        return _rollback_locked(env, run=run, spawn=spawn, clock=clock, sleep=sleep, budget=budget)
+        from iarch.cli import session_guard
+        session_guard.assert_ready(env)
+        snapshot = engine_state.switch_record(env)
+        if not snapshot or snapshot.get('schema_version') not in (1, 2):
+            raise SwitchError(f'no switch to roll back: {engines.switch_record_path(env)}')
+        if snapshot.get('schema_version') == 2 and snapshot.get('phase') != 'VERIFIED':
+            raise SwitchError('handoff is not in VERIFIED state; use recover')
+        previous = snapshot.get('previous_engine')
+        if engines.engine(previous) is None:
+            raise SwitchError(f'the snapshot names an engine this build does not know: {previous!r}')
+        report = verified_switch(previous, env, run=run, spawn=spawn, clock=clock, sleep=sleep, budget=budget)
+        report['verdict'] = 'rolled-back'
+        return report
 
 
 def _rollback_locked(env: Optional[Mapping[str, str]] = None, *,

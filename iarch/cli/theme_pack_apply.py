@@ -14,7 +14,7 @@ import re
 import time
 from pathlib import Path
 
-from iarch.cli import session_theme, theme_engine, theme_records
+from iarch.cli import engine_state, session_guard, session_theme, theme_engine, theme_records
 from iarch.cli.theme_pack_validate import validate_pack
 from iarch.lib import compositor, configstore, session_lock
 
@@ -61,6 +61,23 @@ def _signal(theme_id, run, no_transition=False):
     except ValueError:
         return False
     return isinstance(value, dict) and value.get('ok') is True and value.get('id') == theme_id
+
+
+def _wait_session_window(run, seconds=5.0):
+    """Wait for a themed backing window after coordinated theme commit.
+
+    This does not prove that the compositor displayed a frame. A timeout is a
+    transaction failure, so callers can restore the prior shell instead of
+    publishing a selection that has no visible startup surface.
+    """
+    deadline = time.monotonic() + max(0.0, seconds)
+    while True:
+        answer = theme_engine.ipc_call(theme_engine.IPC_TARGET_THEME, 'sessionReady', run=run)
+        if answer is not None and not answer.timed_out and answer.ok and answer.stdout.strip().lower() == 'true':
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(min(0.05, max(0.0, deadline - time.monotonic())))
 
 
 def _checkpoint_path(env):
@@ -173,6 +190,7 @@ def _transaction_lock(env):
 def rollback(*, env=None, run=None):
     """Restore the last successful dynamic apply under the transaction lock."""
     with _transaction_lock(env):
+        session_guard.assert_ready(env)
         return _rollback_locked(env=env, run=run)
 
 
@@ -181,7 +199,10 @@ def _rollback_locked(*, env=None, run=None):
     env = os.environ if env is None else env
     checkpoint = _checkpoint_path(env)
     try:
-        payload = json.loads(checkpoint.read_text(encoding='utf-8'))
+        if checkpoint.is_symlink():
+            raise ValueError('refusing a symlink rollback record')
+        checkpoint_text = checkpoint.read_text(encoding='utf-8')
+        payload = json.loads(checkpoint_text)
     except (OSError, ValueError) as exc:
         raise ApplyError(f'no readable rollback record: {exc}') from exc
     snapshots, modes = _decode_snapshots(payload, env)
@@ -198,36 +219,56 @@ def _rollback_locked(*, env=None, run=None):
     for path in snapshots:
         if _fingerprint(path) != after[str(path)]:
             raise ApplyError(f'{path} changed since apply; refusing to overwrite it')
+    from iarch.cli import theme_dynamic_recovery, theme_dynamic_rollback, theme_engine_transaction
+    from iarch.lib import theme_transaction
+    try:
+        theme_dynamic_recovery.verify_engine('dynamic', env, run)
+    except RuntimeError as exc:
+        raise ApplyError(f'Dynamic shell ownership is not verified: {exc}') from exc
     baseline = compositor.config_errors(run=run)
     if baseline is None:
         raise ApplyError('cannot read compositor errors before rollback')
     current = {path: session_theme._snapshot(path) for path in snapshots}
     current_modes = {p: p.stat().st_mode & 0o7777 for p in current if not p.is_symlink() and p.is_file()}
+    data = theme_dynamic_rollback.prepare(payload, current, current_modes, current_selection,
+                                          checkpoint_text, checkpoint.stat().st_mode & 0o7777, baseline)
+    handlers = {'dynamic_rollback': theme_dynamic_rollback.DynamicRollback(env, run),
+                'engine_handoff': theme_engine_transaction.EngineHandoff(env, run)}
+    steps = [('dynamic_rollback', data)]
+    if previous['engine'] == 'classic':
+        steps.append(('engine_handoff', {'old': 'dynamic', 'target': 'classic',
+                                        'theme_id': current_selection['id'],
+                                        'record': theme_engine_transaction.snapshot_record(env)}))
     try:
-        errors = _restore_snapshots(snapshots, modes)
-        if errors:
-            raise ApplyError('; '.join(errors))
-        if previous['engine'] == 'dynamic' and not _signal(previous['id'], run):
-            raise ApplyError('shell did not acknowledge rollback')
-        if not compositor.reload(run=run)['reloaded']:
-            raise ApplyError('compositor reload failed during rollback')
-        after = compositor.config_errors(run=run)
-        if after is None or compositor.new_errors(baseline, after):
-            raise ApplyError('compositor could not verify rollback')
-    except Exception as exc:
-        errors = _restore_snapshots(current, current_modes)
-        if current_selection['engine'] == 'dynamic' and not _signal(current_selection['id'], run):
-            errors.append('shell restore signal failed')
-        if not compositor.reload(run=run)['reloaded']:
-            errors.append('compositor restore reload failed')
-        raise ApplyError(str(exc) + ('; recovery errors: ' + '; '.join(errors) if errors else '')) from exc
-    checkpoint.unlink()
+        theme_transaction.execute(steps, handlers, env=env)
+    except theme_transaction.TransactionError as exc:
+        raise ApplyError(f'{exc}; journal: {exc.journal_path}') from exc
     return {'verdict': 'rolled-back', 'id': previous['id']}
+
+
+def recover(transaction_id, *, env=None, run=None):
+    """Undo an interrupted Dynamic apply; never replay a forward operation."""
+    from iarch.cli import (theme_classic_transaction, theme_dynamic_recovery,
+                           theme_dynamic_rollback, theme_engine_transaction)
+    from iarch.lib import theme_transaction
+    env = os.environ if env is None else env
+    try:
+        result = theme_transaction.recover(transaction_id,
+                   {'dynamic_apply': theme_dynamic_recovery.DynamicApply(env, run),
+                    'dynamic_rollback': theme_dynamic_rollback.DynamicRollback(env, run),
+                    'classic_apply': theme_classic_transaction.ClassicApply(env, run),
+                    'engine_handoff': theme_engine_transaction.EngineHandoff(env, run)}, env=env)
+    except theme_transaction.TransactionError as exc:
+        raise ApplyError(f'{exc}; journal: {exc.journal_path}') from exc
+    return {'id': result['id'], 'state': result['state']}
 
 
 def apply(pack_path, render, *, env=None, run=None, play_sound=None, no_transition=False):
     """Apply one dynamic pack under the same lock as dynamic rollback."""
     with _transaction_lock(env):
+        session_guard.assert_ready(env)
+        if not engine_state.dynamic_engine_enabled(env):
+            raise ApplyError('dynamic_engine_enabled is false; explicit opt-in is required')
         return _apply_locked(pack_path, render, env=env, run=run,
                              play_sound=play_sound, no_transition=no_transition)
 
@@ -261,21 +302,39 @@ def _apply_locked(pack_path, render, *, env=None, run=None, play_sound=None, no_
         raise ApplyError('duplicate output path')
     if any(item[0] not in ('generated', 'generated-existing', 'preserving') for item in actions):
         raise ApplyError('unknown output action')
+    from iarch.cli import theme_dynamic_recovery, theme_engine_transaction
+    previous = theme_records.read_selection(env)
+    if previous['engine'] != 'dynamic' and not docs['layout']['surfaces']['bar']['enabled']:
+        raise ApplyError('the Dynamic theme must enable its startup bar before switching engines')
+    try:
+        theme_dynamic_recovery.verify_engine(previous['engine'], env, run)
+    except RuntimeError as exc:
+        raise ApplyError(f'previous shell ownership is not verified: {exc}') from exc
     # A failed baseline probe means there is no way to tell whether a new error
     # appeared. Refuse before writing rather than treating that as an empty list.
     baseline = compositor.config_errors(run=run)
     if baseline is None:
         raise ApplyError('cannot read compositor errors before applying')
-    previous = theme_records.read_selection(env)
     snapshots = {p: session_theme._snapshot(p) for p in paths + [record_path]}
     modes = {p: p.stat().st_mode & 0o7777 for p in snapshots
              if not p.is_symlink() and p.is_file()}
-    started = False
-    try:
-        started = True
-        changed, _ = session_theme._apply_actions(actions, env)
+    from iarch.lib import theme_transaction
+    handoff = previous['engine'] != 'dynamic'
+    payload = theme_dynamic_recovery.prepare(actions, snapshots, modes, previous, docs['theme']['id'], env,
+                                             baseline, coordinated=handoff)
+    changed = []
+
+    def forward():
+        nonlocal changed
+        changed, _ = session_theme._apply_actions(actions, env, rollback_on_failure=False)
         if not _signal(docs['theme']['id'], run, no_transition):
             raise ApplyError('dynamic shell did not acknowledge the theme')
+        if handoff:
+            theme_dynamic_recovery.verify_engine('dynamic', env, run)
+            if not _wait_session_window(run):
+                raise ApplyError('dynamic shell did not create a visible backing window')
+            # Ownership and process identity may change during the IPC wait.
+            theme_dynamic_recovery.verify_engine('dynamic', env, run)
         reload_result = compositor.reload(run=run)
         if not reload_result['reloaded']:
             raise ApplyError('compositor reload failed')
@@ -285,21 +344,26 @@ def _apply_locked(pack_path, render, *, env=None, run=None, play_sound=None, no_
         fresh = compositor.new_errors(baseline, after)
         if fresh:
             raise ApplyError('compositor rejected theme: ' + '; '.join(fresh))
+        theme_dynamic_recovery.verify_engine('dynamic', env, run)
         # Publish the selected theme only after the shell and compositor accepted it.
         theme_records.write_selection({'schema_version': 1, 'id': docs['theme']['id'],
                                        'engine': 'dynamic', 'overrides': previous['overrides']}, env)
         checkpoint = _encode_snapshots(snapshots, modes, previous, docs['theme']['id'])
-        configstore.atomic_write(_checkpoint_path(env), json.dumps(checkpoint, indent=2) + '\n', validate_json=True)
-    except Exception as exc:
-        failures = []
-        if started:
-            failures.extend(_restore_snapshots(snapshots, modes))
-            if previous['engine'] == 'dynamic' and not _signal(previous['id'], run):
-                failures.append('shell restore signal failed')
-            if not compositor.reload(run=run)['reloaded']:
-                failures.append('compositor restore reload failed')
-        suffix = '; rollback errors: ' + '; '.join(failures) if failures else ''
-        raise ApplyError(f'{exc}{suffix}') from exc
+        configstore.atomic_write(_checkpoint_path(env), json.dumps(checkpoint, indent=2) + '\n', validate_json=True, durable=True)
+        for path in snapshots:
+            theme_dynamic_recovery.sync_restored(path)
+
+    handler = theme_dynamic_recovery.DynamicApply(env, run, forward)
+    handlers = {'dynamic_apply': handler,
+                'engine_handoff': theme_engine_transaction.EngineHandoff(env, run)}
+    steps = ([('engine_handoff', {'old': previous['engine'], 'target': 'dynamic',
+                                  'record': theme_engine_transaction.snapshot_record(env)})] if handoff else [])
+    steps.append(('dynamic_apply', payload))
+    try:
+        theme_transaction.execute(steps, handlers, env=env)
+    except theme_transaction.TransactionError as exc:
+        hint = f'; journal: {exc.journal_path}' if exc.journal_path else ''
+        raise ApplyError(f'{exc}{hint}') from exc
     # Sound is post-commit and nonessential; playback failure cannot undo a
     # verified theme or falsely report that rollback happened.
     sound_warning = None

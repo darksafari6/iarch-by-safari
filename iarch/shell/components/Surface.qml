@@ -1,22 +1,36 @@
 // Copyright (C) 2026 Safari — GPL-3.0-or-later
 // Pure theme-token surface. Canvas rendering is UNTESTED-LIVE.
 import QtQuick
+import QtQuick.Effects
 import "../runtime" as Runtime
 
 Item {
     id: root
     property string surfaceStyle: Runtime.Theme.tokens.surfaceStyle
+    property string shapeComponent: "panel"
     property bool highlighted: false
     property alias content: contentItem.data
     default property alias childrenData: contentItem.data
     implicitWidth: 240
     implicitHeight: 120
-    opacity: surfaceStyle === "glass" && Runtime.Theme.quality !== "low" ? 0.9 : 1.0
+    // The compositor blurs behind translucent session layers when the pack
+    // installs the matching rule. Reduced quality uses an opaque fallback.
+    opacity: surfaceStyle === "glass" && Runtime.Theme.blurEnabled ? 0.9 : 1.0
     onSurfaceStyleChanged: canvas.requestPaint()
+    onShapeComponentChanged: canvas.requestPaint()
     onHighlightedChanged: canvas.requestPaint()
     Canvas {
         id: canvas
         anchors.fill: parent
+        // A shadow is purely decorative and removed entirely in low quality.
+        layer.enabled: Runtime.Theme.shadowsEnabled
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: Runtime.Theme.background
+            shadowBlur: 0.6
+            shadowOpacity: 0.5
+            shadowVerticalOffset: 3
+        }
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
         Connections {
@@ -35,7 +49,7 @@ Item {
                 if (w <= 0 || h <= 0) return false
                 let x = inset, y = inset
                 let cut = Math.max(0, Math.min(Runtime.Theme.chamfer, w / 2, h / 2))
-                let radius = Math.max(0, Math.min(Runtime.Theme.radiusLarge, w / 2, h / 2))
+                let radius = Math.max(0, Math.min(Runtime.Theme.componentRadius(root.shapeComponent), w / 2, h / 2))
                 ctx.beginPath()
                 if (cut > 0) {
                     ctx.moveTo(x + cut, y); ctx.lineTo(x + w - cut, y); ctx.lineTo(x + w, y + cut)

@@ -11,20 +11,48 @@ QtObject {
     property bool available: helper !== "" && themeId !== ""
     property string error: ""
     property bool busy: false
+    property bool draining: false
+    property int requestId: 0
     signal finished(bool played)
     function play(event) {
-        if (!available || busy || ["notification", "volume", "switch"].indexOf(event) < 0) return false
+        if (!available || busy || draining || process.running || ["notification", "volume", "switch"].indexOf(event) < 0) return false
+        requestId += 1
         busy = true
+        error = ""
         process.command = ["python3", helper, themeId, event]
+        timeout.restart()
         process.running = true
         return true
+    }
+    property Timer requestTimeout: Timer {
+        id: timeout
+        interval: 20000
+        onTriggered: {
+            if (!root.busy) return
+            root.busy = false; root.draining = true
+            root.error = "Sound helper timed out"
+            process.running = false
+            root.finished(false)
+        }
     }
     property var processObject: Process {
         id: process
         stdout: StdioCollector { id: output }
         stderr: StdioCollector { id: errors }
-        onRunningChanged: if (!running && root.busy) { root.busy = false; root.error = "Sound helper unavailable"; root.finished(false) }
+        // Quickshell may report running=false before exited; defer the failed-to-
+        // start check so a normal exit emits exactly one completion signal.
+        onRunningChanged: if (!running && root.busy) {
+            let request = root.requestId
+            Qt.callLater(function() {
+                if (!process.running && root.busy && root.requestId === request) {
+                    timeout.stop(); root.busy = false; root.error = "Sound helper unavailable"; root.finished(false)
+                }
+            })
+        }
         onExited: function(exitCode, exitStatus) {
+            if (root.draining) { root.draining = false; return }
+            if (!root.busy) return
+            timeout.stop()
             root.busy = false
             if (exitCode !== 0 || exitStatus !== 0) { root.error = errors.text.slice(0, 500); root.finished(false); return }
             try {

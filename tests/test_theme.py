@@ -484,6 +484,23 @@ class Reload(ThemeBase):
         self.assertIn(("noctalia", "msg", "config-reload"), commands)
         self.assertIn("ran `hyprctl reload`", out)
 
+    def test_live_reload_failure_restores_preset_files(self):
+        from iarch.cli import theme_classic_transaction, theme_dynamic_recovery
+        from iarch.lib import compositor
+        target = self.home / 'hypr/generated/glass.lua'
+        target.parent.mkdir(parents=True)
+        target.write_text('before\n')
+        env = dict(self.env, HYPRLAND_INSTANCE_SIGNATURE='fake-session')
+        with mock.patch.object(theme_dynamic_recovery, 'verify_engine'), \
+             mock.patch.object(compositor, 'config_errors', return_value=[]), \
+             mock.patch.object(theme_classic_transaction, '_reload', side_effect=[RuntimeError('reload failed'), None]):
+            code, _out, err = self.run_cli(self.apply_argv('midnight-glass'), env=env)
+        self.assertNotEqual(theme.EXIT_OK, code)
+        self.assertIn('reload failed', err)
+        self.assertEqual('before\n', target.read_text())
+        journal, = (Path(self.env['IARCH_STATE_DIR']) / 'transactions').glob('*.json')
+        self.assertEqual('rolled_back', json.loads(journal.read_text())['state'])
+
     def test_no_reload_never_shells_out(self):
         with mock.patch("shutil.which", return_value="/usr/bin/found"), \
                 mock.patch("subprocess.run") as run:

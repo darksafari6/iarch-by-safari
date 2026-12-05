@@ -599,15 +599,54 @@ def shell_diagnostics(env, dynamic_running=False, run=None):
         pack['status'] = 'invalid-or-unavailable'
         pack['error'] = str(exc)
     ipc = {'status': 'not-checked', 'detail': None}
+    window = {'status': 'not-checked', 'detail': 'Backing-window visibility is not proof of compositor presentation.'}
     if dynamic_running:
         answer = engines.ipc_call(engines.IPC_TARGET_THEME, engines.IPC_FUNCTION_PING, run=run)
         if answer is None or answer.timed_out:
             ipc = {'status': 'unavailable', 'detail': 'IPC could not be reached'}
         elif not answer.ok or answer.stdout.strip().lower() != 'true':
             ipc = {'status': 'unavailable', 'detail': 'IPC did not report ready'}
+            diagnostic = engines.ipc_call(engines.IPC_TARGET_THEME, 'lastError', run=run)
+            if diagnostic is not None and not diagnostic.timed_out and diagnostic.ok:
+                detail = diagnostic.stdout.strip()
+                if detail:
+                    ipc['detail'] = detail[:500]
         else:
             ipc = {'status': 'reachable', 'detail': None}
-    return {'tools': tools, 'font_assets': fonts, 'pack': pack, 'ipc': ipc}
+            mapped = engines.ipc_call(engines.IPC_TARGET_THEME, 'sessionReady', run=run)
+            if mapped is None or mapped.timed_out or not mapped.ok:
+                window['status'] = 'unavailable'
+            elif mapped.stdout.strip().lower() == 'true':
+                window['status'] = 'backing-window-visible'
+            elif mapped.stdout.strip().lower() == 'false':
+                window['status'] = 'no-visible-backing-window'
+                diagnostic = engines.ipc_call(engines.IPC_TARGET_THEME, 'lastError', run=run)
+                if diagnostic is not None and not diagnostic.timed_out and diagnostic.ok:
+                    detail = diagnostic.stdout.strip()
+                    if detail:
+                        ipc['detail'] = detail[:500]
+            else:
+                window['status'] = 'unrecognized-response'
+    warnings = []
+    if pack['status'] != 'valid':
+        warnings.append('No validated dynamic pack is selected; the shell uses safe defaults or retains its last accepted theme.')
+    if not all(fonts.values()):
+        warnings.append('One or more bundled fonts are missing; system font fallback will be used.')
+    if dynamic_running and window['status'] != 'backing-window-visible':
+        warnings.append('Dynamic window visibility could not be confirmed; inspect the compositor session.')
+    return {'tools': tools, 'font_assets': fonts, 'pack': pack, 'ipc': ipc,
+            'window': window, 'warnings': warnings}
+
+
+def notification_owner_count(notification):
+    """Count owners of the well-known bus name, or None if unprobed.
+
+    D-Bus permits at most one owner of a well-known name. This does not count
+    other notification processes that are running without owning the name.
+    """
+    if not notification.get('searched'):
+        return None
+    return 1 if notification.get('unique_name') else 0
 
 
 def cmd_shell(args: argparse.Namespace) -> int:
@@ -625,6 +664,7 @@ def cmd_shell(args: argparse.Namespace) -> int:
     report["daemons"] = competing_daemons(run=runner.run)
     running = [key for key, scan in sorted(report["engines"].items()) if scan["pids"]]
     notification = report["notification"]
+    report["notification_owner_count"] = notification_owner_count(notification)
     problems: List[str] = list(report["violations"])
     searchable = any(scan["searched"] for scan in report["engines"].values())
     if searchable and not running:
@@ -662,6 +702,8 @@ def cmd_shell(args: argparse.Namespace) -> int:
         print(f"  selected:    {engines.engine(report['selected']).name}")
         owner = notification["engine"] or (notification["unique_name"] or "nobody")
         print(f"  notifications: {owner} owns {notification['name']}")
+        owner_count = report['notification_owner_count']
+        print(f"  notification bus owners: {owner_count if owner_count is not None else 'unknown'}")
         diagnostics = report["dynamic_diagnostics"]
         for tool, found in diagnostics["tools"].items():
             print(f"  {tool}: {'available' if found else 'not found'}")
@@ -671,6 +713,11 @@ def cmd_shell(args: argparse.Namespace) -> int:
         if diagnostics['pack']['error']:
             print(f"    {diagnostics['pack']['error']}")
         print(f"  dynamic IPC: {diagnostics['ipc']['status']}")
+        if diagnostics['ipc']['detail']:
+            print(f"    {diagnostics['ipc']['detail']}")
+        print(f"  dynamic window: {diagnostics['window']['status']}")
+        for warning in diagnostics['warnings']:
+            print(f"  warning: {warning}")
         for problem in problems:
             print(f"  problem: {problem}")
         if not problems:

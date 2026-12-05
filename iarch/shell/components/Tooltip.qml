@@ -7,5 +7,5 @@ Controls.ToolTip {
     id: root
     delay: 500
     contentItem: Text { text: root.text; color: Runtime.Theme.text; font.family: Runtime.Theme.fontUi }
-    background: Rectangle { radius: Runtime.Theme.radiusSmall; color: Runtime.Theme.surface; border.color: Runtime.Theme.outline }
+    background: Rectangle { radius: Math.min(height / 2, Runtime.Theme.componentRadius("tooltip")); color: Runtime.Theme.surface; border.color: Runtime.Theme.outline }
 }

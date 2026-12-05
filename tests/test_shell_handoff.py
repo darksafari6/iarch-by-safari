@@ -16,8 +16,10 @@ class FakeSession:
         self.now = 0.0
         self.no_claim = False
         self.foreign_after_stop = False
+        self.ready_result = True
 
     def get(self): return self.owner
+    def ready(self, name): return self.ready_result or name == 'classic'
     def pids(self, name): return list(self.running[name])
     def stop(self, name):
         self.running[name] = []
@@ -41,6 +43,20 @@ class HandoffTests(unittest.TestCase):
                     'IARCH_CONFIG_DIR': str(root / 'config')}
         self.fake = FakeSession()
 
+    def test_real_dynamic_spawn_receives_session_only_environment(self):
+        from iarch.cli import shell_switch
+        from iarch.lib import processes
+        control = handoff.ProcessControl(env=self.env)
+        with mock.patch.object(shell_switch, '_preflight', return_value=None), \
+             mock.patch.object(processes, 'spawn', return_value=42) as spawn:
+            self.assertTrue(control.start('dynamic'))
+        command = spawn.call_args.args[0]
+        child_env = spawn.call_args.kwargs['env']
+        self.assertEqual(theme_engine.engine('dynamic').start_command, command)
+        self.assertEqual('1', child_env['IARCH_ENABLE_NOTIFICATIONS'])
+        self.assertEqual(str(Path(__file__).resolve().parents[1]), child_env['IARCH_SHELL_ROOT'])
+        self.assertEqual(self.env['HOME'], child_env['HOME'])
+
     def args(self):
         return dict(env=self.env, probe=self.fake, control=self.fake,
                     clock=self.fake.clock, sleep=self.fake.sleep)
@@ -52,6 +68,34 @@ class HandoffTests(unittest.TestCase):
         self.assertEqual([], self.fake.pids('classic'))
         self.assertEqual(22, self.fake.owner.pid)
         self.assertEqual('dynamic', engine_state.selected_id(self.env))
+
+    def test_notification_owner_without_ipc_rolls_back(self):
+        self.fake.ready_result = False
+        with self.assertRaisesRegex(handoff.HandoffError, 'readiness timed out') as caught:
+            handoff.handoff('classic', 'dynamic', **self.args())
+        self.assertEqual('FAILED_SAFE', caught.exception.state['phase'])
+        self.assertEqual([11], self.fake.pids('classic'))
+        self.assertEqual([], self.fake.pids('dynamic'))
+        self.assertEqual(11, self.fake.owner.pid)
+
+    def test_foreign_owner_during_ipc_is_not_terminated(self):
+        def hijack(name):
+            self.fake.owner = handoff.Owner(True, 99, ':1.99')
+            return True
+        self.fake.ready = hijack
+        with self.assertRaisesRegex(handoff.HandoffError, 'ownership changed') as caught:
+            handoff.handoff('classic', 'dynamic', **self.args())
+        self.assertEqual('ROLLING_BACK', caught.exception.state['phase'])
+        self.assertEqual(99, self.fake.owner.pid)
+
+    def test_real_ipc_readiness_requires_explicit_true(self):
+        from iarch.lib.runner import Answer
+        control = handoff.ProcessControl()
+        for reply, expected in [(None, False), (Answer((), 1, 'true'), False),
+                                (Answer((), 0, 'false'), False), (Answer((), 0, 'true'), True)]:
+            with self.subTest(reply=reply), mock.patch.object(theme_engine, 'ipc_call', return_value=reply):
+                self.assertEqual(expected, control.ready('dynamic'))
+        self.assertTrue(control.ready('classic'))
 
     def test_journal_directory_sync_failure_before_handoff_stops_nothing(self):
         with mock.patch.object(configstore, 'sync_directory', side_effect=OSError('sync failed')):

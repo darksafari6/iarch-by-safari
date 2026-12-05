@@ -13,27 +13,30 @@ QtObject {
     property int temperature: 6500
     property string error: ""
     property bool busy: false
+    property bool draining: false
+    property int requestId: 0
     property bool refreshPending: false
     signal completed(bool success)
     function request(action, value) {
-        if (!active || !helper || busy || ["read", "set", "disable"].indexOf(action) < 0) return false
+        if (!active || !helper || busy || draining || process.running || ["read", "set", "disable"].indexOf(action) < 0) return false
         if (action === "set" && (!Number.isInteger(value) || value < 1000 || value > 20000)) return false
         let args = ["python3", helper, action]
         if (action === "set") args.push(String(value))
         process.command = args
+        requestId += 1
         busy = true
         requestTimeout.restart()
         process.running = true
         return true
     }
     function resumeRefresh() {
-        if (!active || !refreshPending) return
+        if (!active || !refreshPending || draining) return
         refreshPending = false
-        Qt.callLater(function() { if (root.active && !root.busy) root.request("read") })
+        Qt.callLater(function() { if (root.active && !root.busy && !root.draining) root.request("read") })
     }
     onActiveChanged: {
         if (active) {
-            if (busy) refreshPending = true
+            if (busy || draining) refreshPending = true
             else request("read")
         } else { available = false; refreshPending = false }
     }
@@ -42,7 +45,8 @@ QtObject {
         interval: 20000
         onTriggered: {
             if (!root.busy) return
-            root.busy = false; root.available = false
+            root.busy = false; root.draining = true; root.available = false
+            root.refreshPending = root.active
             root.error = "Night-light helper timed out; requested changes may still have taken effect"
             process.running = false
             root.completed(false)
@@ -54,10 +58,15 @@ QtObject {
         stdout: StdioCollector { id: output }
         stderr: StdioCollector { id: errors }
         onRunningChanged: if (!running && root.busy) {
-            root.requestTimeout.stop(); root.busy = false; root.available = false
-            root.error = "Night-light helper unavailable"; root.completed(false); root.resumeRefresh()
+            let request = root.requestId
+            Qt.callLater(function() {
+                if (process.running || !root.busy || root.requestId !== request) return
+                root.requestTimeout.stop(); root.busy = false; root.available = false
+                root.error = "Night-light helper unavailable"; root.completed(false); root.resumeRefresh()
+            })
         }
         onExited: function(exitCode, exitStatus) {
+            if (root.draining) { root.draining = false; root.resumeRefresh(); return }
             if (!root.busy) return
             root.requestTimeout.stop(); root.busy = false
             if (exitCode !== 0 || exitStatus !== 0) {

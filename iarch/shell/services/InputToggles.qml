@@ -10,15 +10,18 @@ QtObject {
     property string helper: ""
     property bool available: false
     property bool busy: false
+    property bool draining: false
+    property int requestId: 0
     property bool refreshPending: false
     property string error: ""
     property var pointers: []
     property string operation: ""
     signal completed(bool success, bool verified)
     function run(args) {
-        if (!active || !helper || busy) return false
+        if (!active || !helper || busy || draining || process.running) return false
         operation = args[0]
         process.command = ["python3", helper].concat(args)
+        requestId += 1
         busy = true
         requestTimeout.restart()
         process.running = true
@@ -34,13 +37,13 @@ QtObject {
         return run(["raw", enabled ? "on" : "off"])
     }
     function resumeRefresh() {
-        if (!active || !refreshPending) return
+        if (!active || !refreshPending || draining) return
         refreshPending = false
-        Qt.callLater(function() { if (root.active && !root.busy) root.refresh() })
+        Qt.callLater(function() { if (root.active && !root.busy && !root.draining) root.refresh() })
     }
     onActiveChanged: {
         if (active) {
-            if (busy) refreshPending = true
+            if (busy || draining) refreshPending = true
             else refresh()
         } else { available = false; refreshPending = false }
     }
@@ -49,7 +52,8 @@ QtObject {
         interval: 15000
         onTriggered: {
             if (!root.busy) return
-            root.busy = false; root.available = false
+            root.busy = false; root.draining = true; root.available = false
+            root.refreshPending = root.active
             root.error = "Input helper timed out; requested changes may still have taken effect"
             process.running = false
             root.completed(false, false)
@@ -61,10 +65,15 @@ QtObject {
         stdout: StdioCollector { id: output }
         stderr: StdioCollector { id: errors }
         onRunningChanged: if (!running && root.busy) {
-            root.requestTimeout.stop(); root.busy = false; root.available = false
-            root.error = "Input helper unavailable"; root.completed(false, false); root.resumeRefresh()
+            let request = root.requestId
+            Qt.callLater(function() {
+                if (process.running || !root.busy || root.requestId !== request) return
+                root.requestTimeout.stop(); root.busy = false; root.available = false
+                root.error = "Input helper unavailable"; root.completed(false, false); root.resumeRefresh()
+            })
         }
         onExited: function(exitCode, exitStatus) {
+            if (root.draining) { root.draining = false; root.resumeRefresh(); return }
             if (!root.busy) return
             root.requestTimeout.stop(); root.busy = false
             if (exitCode !== 0 || exitStatus !== 0) {

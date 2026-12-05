@@ -8,7 +8,11 @@ function whole(value, maximum) {
     return Number.isInteger(value) && value >= 0 && value <= maximum
 }
 function validate(value) {
-    if (!exactKeys(value, ["id", "palette", "radius", "spacing", "fonts", "motion", "shape", "easing", "transition", "surfaceMotion", "variants", "sounds", "surfaceStyle", "quality", "reduceMotion"])) return false
+    let keys = ["id", "palette", "radius", "spacing", "fonts", "motion", "shape", "easing", "transition", "surfaceMotion", "variants", "sounds", "surfaceStyle", "quality", "reduceMotion"]
+    // Accept older validated projections without spectrum geometry as well.
+    if (!exactKeys(value, keys) && !exactKeys(value, keys.concat(["spectrum"]))) return false
+    if (Object.prototype.hasOwnProperty.call(value, "spectrum") &&
+        (!exactKeys(value.spectrum, ["bars", "spacing"]) || !whole(value.spectrum.bars, 32) || value.spectrum.bars < 1 || !whole(value.spectrum.spacing, 512))) return false
     if (typeof value.id !== "string" || !/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(value.id)) return false
     let colors = ["background", "surface", "text", "accent", "onAccent", "secondary", "error", "outline"]
     if (!exactKeys(value.palette, colors) || !colors.every(function (key) { return typeof value.palette[key] === "string" && /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(value.palette[key]) })) return false

@@ -19,6 +19,17 @@ Column {
         columns: 7
         spacing: Runtime.Theme.spacingSmall
         Repeater {
+            model: 7
+            Text {
+                required property int index
+                width: 32; height: 24
+                text: Qt.formatDate(new Date(2023, 0, index + 1), "ddd")
+                color: Runtime.Theme.secondary; font.family: Runtime.Theme.fontUi
+                horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                Accessible.name: Qt.formatDate(new Date(2023, 0, index + 1), "dddd")
+            }
+        }
+        Repeater {
             model: 42
             Button {
                 id: dayButton
@@ -29,10 +40,18 @@ Column {
                 opacity: validDay ? 1 : 0
                 text: validDay ? String(day) : ""
                 implicitWidth: 32; implicitHeight: 32
-                Accessible.name: text
+                focusPolicy: Qt.StrongFocus
+                Accessible.name: validDay ? Qt.formatDate(new Date(root.year, root.month, day), "dddd, d MMMM yyyy") : ""
+                Accessible.checkable: true
+                Accessible.checked: day === root.selectedDay && validDay
                 onClicked: { root.selectedDay = day; root.daySelected(day) }
                 contentItem: Text { text: dayButton.text; color: dayButton.day === root.selectedDay ? Runtime.Theme.accentForeground : Runtime.Theme.text; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; font.family: Runtime.Theme.fontUi }
-                background: Rectangle { radius: Runtime.Theme.radiusSmall; color: dayButton.day === root.selectedDay ? Runtime.Theme.accent : Runtime.Theme.surface }
+                background: Rectangle {
+                    radius: Runtime.Theme.radiusSmall
+                    color: dayButton.day === root.selectedDay ? Runtime.Theme.accent : Runtime.Theme.surface
+                    border.width: dayButton.activeFocus ? 2 : 0
+                    border.color: Runtime.Theme.accent
+                }
             }
         }
     }

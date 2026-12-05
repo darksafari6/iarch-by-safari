@@ -12,7 +12,7 @@ Item {
         anchors.fill: parent
         opacity: root.shown ? 1 : 0
         scale: root.shown || !Runtime.Theme.animationsEnabled ? 1 : root.initialScale
-        Behavior on opacity { NumberAnimation { duration: Runtime.Theme.animationsEnabled ? Runtime.Theme.durationNormal : 0 } }
+        Behavior on opacity { NumberAnimation { duration: Runtime.Theme.animationsEnabled ? Runtime.Theme.durationNormal : 0; easing.type: Runtime.Theme.easing } }
         Behavior on scale { NumberAnimation { duration: Runtime.Theme.animationsEnabled ? Runtime.Theme.durationNormal : 0; easing.type: Runtime.Theme.easing } }
     }
 }

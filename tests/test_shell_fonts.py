@@ -18,6 +18,9 @@ class FontAssetsTests(unittest.TestCase):
     def test_assets_license_notices_and_loaders(self):
         components = {entry['id']: entry for entry in json.loads((ROOT / 'data/licenses.json').read_text())['components']}
         theme = (ROOT / 'iarch/shell/runtime/Theme.qml').read_text()
+        self.assertEqual((ROOT / 'iarch/shell/assets').resolve(), (ROOT / 'assets').resolve())
+        self.assertIn('loader.status === FontLoader.Ready', theme)
+        self.assertIn('loader.name ? loader.name : fallback', theme)
         for folder, (digest, notice_id) in FONTS.items():
             with self.subTest(font=folder):
                 path = ROOT / 'assets/fonts' / folder / 'regular.ttf'
