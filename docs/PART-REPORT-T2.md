@@ -488,3 +488,14 @@ timer after reaching its target. See `docs/SHELL-SERVICES.md` for limitations.
 No tests or lint were run, as requested. Check all of these in a disposable live
 session. The production guard remains and the open Part 2 checklist items are
 not claimed as complete.
+
+### Additional sidebar and keyboard work (UNTESTED-LIVE)
+
+The input controls expose explicit, confirmed global pointer-acceleration
+requests as well as device requests. These use the existing bounded helper and
+are not verified readback. The sidebar also displays sampled network transfer
+rates. Bar windows now request on-demand keyboard focus so their controls can
+be reached without making the layer exclusively focused. This focus mode may
+behave differently across compositors and must be checked in a disposable
+session. No tests or lint were run per user instruction. The production guard
+and incomplete Part 2 checklist remain unchanged.

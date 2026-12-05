@@ -76,3 +76,6 @@ implemented and verified as described in the report.
 - Added sidebar service-error feedback, informational doctor window status,
   gallery hover/press examples and reduced-idle spectrum smoothing. No tests run;
   UNTESTED-LIVE, with the open tasks and startup guard unchanged.
+
+- Added confirmed pointer-acceleration requests, visible transfer rates and
+  on-demand keyboard focus for bar controls. No tests run; UNTESTED-LIVE.

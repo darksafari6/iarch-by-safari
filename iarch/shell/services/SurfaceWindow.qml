@@ -21,7 +21,10 @@ PanelWindow {
     // Distinct namespaces permit opt-in compositor layer styling. Preview
     // windows use different names so they never inherit session reservations.
     WlrLayershell.namespace: (preview ? "ishell-preview-" : "ishell-") + surfaceName
-    WlrLayershell.keyboardFocus: bar ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
+    // Interactive bar controls need keyboard focus as well as pointer access.
+    // OnDemand avoids taking exclusive focus from normal application windows.
+    // Compositor-specific focus behavior remains UNTESTED-LIVE.
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     implicitWidth: bar ? (vertical ? 56 : 600) : 360
     implicitHeight: bar ? (vertical ? 600 : 52) : 300
     anchors.top: overview || configuration.position === "top" || (bar && vertical)

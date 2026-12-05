@@ -44,6 +44,12 @@ Item {
     readonly property string brightnessLabel: brightness && brightness.available ? "Brightness " + brightness.percent + "%" : "Brightness unavailable"
     readonly property string bluetoothLabel: bluetooth && bluetooth.available ? (bluetooth.powered ? "Bluetooth on" : "Bluetooth off") : "Bluetooth unavailable"
     readonly property string workspaceLabel: compositor && compositor.available ? "Workspaces " + compositor.workspaces.length : "Compositor unavailable"
+    function rate(bytes) {
+        if (typeof bytes !== "number" || !Number.isFinite(bytes) || bytes < 0) return "–"
+        if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + " MiB/s"
+        if (bytes >= 1024) return (bytes / 1024).toFixed(1) + " KiB/s"
+        return Math.round(bytes) + " B/s"
+    }
 
     BarView {
         anchors.fill: parent
@@ -103,6 +109,14 @@ Item {
                 font.family: Runtime.Theme.fontUi
                 elide: Text.ElideRight
             }
+        }
+        Text {
+            width: parent.width
+            visible: root.surfaceName === "sidebar-right" && !!root.network && root.network.available
+            height: visible ? implicitHeight : 0
+            text: root.network ? "Network: ↓ " + root.rate(root.network.receivedPerSecond) + "  ↑ " + root.rate(root.network.transmittedPerSecond) : ""
+            textFormat: Text.PlainText; color: Runtime.Theme.secondary; font.family: Runtime.Theme.fontMono
+            elide: Text.ElideRight
         }
         SystemGauges {
             width: parent.width
