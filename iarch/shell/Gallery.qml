@@ -36,6 +36,25 @@ Window {
                 }
                 Text { text: "Current: " + Runtime.Theme.tokens.id; color: Runtime.Theme.text; anchors.verticalCenter: parent.verticalCenter }
             }
+            Row {
+                spacing: Runtime.Theme.spacingMedium
+                Text { text: "Preview quality"; color: Runtime.Theme.text; anchors.verticalCenter: parent.verticalCenter }
+                ComboBox {
+                    model: ["ultra", "high", "balanced", "low"]
+                    currentIndex: model.indexOf(Runtime.Theme.tokens.quality)
+                    Accessible.name: "Preview quality"
+                    onActivated: {
+                        let copy = JSON.parse(JSON.stringify(Runtime.Theme.tokens))
+                        copy.quality = String(currentText)
+                        Runtime.Theme.tokens = copy
+                    }
+                }
+                CheckBox {
+                    text: "Reduce motion"
+                    checked: Runtime.Theme.systemReduceMotion
+                    onToggled: Runtime.Theme.systemReduceMotion = checked
+                }
+            }
             Text { text: root.error; color: Runtime.Theme.error; visible: root.error.length > 0; wrapMode: Text.Wrap; width: parent.width - 40; textFormat: Text.PlainText }
             Text {
                 width: parent.width - 40

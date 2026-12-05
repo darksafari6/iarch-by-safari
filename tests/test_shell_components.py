@@ -36,7 +36,7 @@ class ComponentTests(unittest.TestCase):
 
     def test_gallery_includes_accessible_control_states(self):
         gallery = (ROOT / 'iarch/shell/Gallery.qml').read_text()
-        for sample in ('Disabled button', 'Disabled add', 'Disabled off', 'Disabled on',
+        for sample in ('Preview quality', 'Reduce motion', 'Disabled button', 'Disabled add', 'Disabled off', 'Disabled on',
                        'Minimum slider', 'Maximum slider', 'Empty progress', 'Complete progress',
                        'Filled text field', 'Disabled text field', 'selectedDay: 15'):
             self.assertIn(sample, gallery)
@@ -56,6 +56,9 @@ class ComponentTests(unittest.TestCase):
         gallery = (ROOT / 'iarch/shell/GalleryShell.qml').read_text()
         self.assertIn('themes: ["dynamic-reference"]', gallery)
         self.assertIn('command: ["python3", root.helper, "--reference-preview"]', gallery)
+        self.assertIn('Theme projection helper timed out.', gallery)
+        self.assertIn('Theme catalogue helper timed out.', gallery)
+        self.assertIn('if (!root.listing) return', gallery)
         self.assertNotIn('Services.Notifications', gallery)
         self.assertNotIn('ShellCore {', gallery)
 
@@ -100,6 +103,8 @@ class ComponentTests(unittest.TestCase):
         self.assertIn('root.media.canNext', controls)
         self.assertIn('root.bluetooth.setPowered(', controls)
         self.assertIn('root.brightness.setPercent(', controls)
+        self.assertIn('root.keyboard.cycle("next")', controls)
+        self.assertIn('root.nightLight.request("disable")', controls)
         self.assertIn('root.todo.available && !root.todo.busy', controls)
         self.assertIn('Flow {', controls)
         view = (ROOT / 'iarch/shell/services/SurfaceContent.qml').read_text()

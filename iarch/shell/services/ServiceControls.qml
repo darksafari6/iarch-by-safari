@@ -15,6 +15,8 @@ Column {
     readonly property var media: services.media || null
     readonly property var brightness: services.brightness || null
     readonly property var bluetooth: services.bluetooth || null
+    readonly property var keyboard: services.keyboard || null
+    readonly property var nightLight: services.nightLight || null
     readonly property var todo: services.todo || null
     readonly property var timer: services.timer || null
     readonly property var stopwatch: services.stopwatch || null
@@ -55,6 +57,22 @@ Column {
             value: root.brightness && root.brightness.available ? root.brightness.percent : 1
             onMoved: if (!pressed) root.brightness.setPercent(Math.round(value))
             onPressedChanged: if (!pressed && enabled) root.brightness.setPercent(Math.round(value))
+        }
+    }
+    Flow {
+        width: root.width
+        visible: root.surfaceName === "sidebar-right"
+        height: visible ? implicitHeight : 0
+        spacing: Runtime.Theme.spacingSmall
+        C.PillButton {
+            text: root.keyboard && root.keyboard.available ? "Keyboard: " + root.keyboard.layout : "Keyboard unavailable"
+            enabled: !!root.keyboard && root.keyboard.available && !root.keyboard.changing
+            onClicked: root.keyboard.cycle("next")
+        }
+        C.PillButton {
+            text: root.nightLight && root.nightLight.enabled ? "Night light off" : "Night light on"
+            enabled: !!root.nightLight && root.nightLight.available && !root.nightLight.busy
+            onClicked: root.nightLight.enabled ? root.nightLight.request("disable") : root.nightLight.request("set", 4500)
         }
     }
     Flow {

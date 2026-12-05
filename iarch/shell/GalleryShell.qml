@@ -34,6 +34,24 @@ ShellRoot {
             projection.running = true
         }
     }
+    property Timer listTimeout: Timer {
+        interval: 10000
+        running: root.listing
+        onTriggered: {
+            if (!root.listing) return
+            root.listing = false; gallery.error = "Theme catalogue helper timed out."
+            listProcess.running = false
+        }
+    }
+    property Timer projectionTimeout: Timer {
+        interval: 10000
+        running: root.loading
+        onTriggered: {
+            if (!root.loading) return
+            root.loading = false; gallery.error = "Theme projection helper timed out."
+            projection.running = false
+        }
+    }
     property var listProcess: Process {
         id: listProcess
         command: ["python3", root.helper, "--list"]
@@ -46,14 +64,16 @@ ShellRoot {
             }
         })
         onExited: function(exitCode, exitStatus) {
+            if (!root.listing) return
             root.listing = false
             if (exitCode !== 0 || exitStatus !== 0) {
                 gallery.error = "Unable to list installed themes: " + listError.text.slice(0, 500)
                 return
             }
             try {
+                if (listOutput.text.length > 65536) throw new Error("catalogue too large")
                 let names = JSON.parse(listOutput.text)
-                if (!Array.isArray(names) || !names.every(function(x) { return typeof x === "string" && /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(x) })) throw new Error("invalid catalogue")
+                if (!Array.isArray(names) || names.length > 256 || !names.every(function(x) { return typeof x === "string" && /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(x) })) throw new Error("invalid catalogue")
                 gallery.themes = ["dynamic-reference"].concat(names)
             } catch (e) { gallery.error = "Unable to parse theme catalogue." }
         }
@@ -82,6 +102,7 @@ ShellRoot {
                 return
             }
             try {
+                if (projectionOutput.text.length > 1048576) throw new Error("projection too large")
                 if (!themeRuntime.acceptBundle(JSON.parse(projectionOutput.text))) gallery.error = themeRuntime.error
             } catch (e) { gallery.error = "Invalid theme response." }
         }

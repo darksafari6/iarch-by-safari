@@ -34,3 +34,7 @@ implemented and verified as described in the report.
 
 - Added preview brightness/Bluetooth controls and bounded brightness requests;
   fake-QML and live verification limits are recorded in `PART-REPORT-T2.md`.
+
+- Added temporary gallery quality controls, bounded gallery helpers and
+  demand-gated keyboard/night-light preview controls with deferred keyboard
+  completion; remaining checklist items are still open. See `PART-REPORT-T2.md`.

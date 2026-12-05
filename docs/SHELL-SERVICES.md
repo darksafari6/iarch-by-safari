@@ -238,3 +238,10 @@ brightness controls. Buttons wrap in narrow panels; brightness is applied on
 slider release (or a keyboard movement) and the adapter bounds read/write
 helpers to ten seconds. A timed-out write can still have taken effect. These
 controls and helper lifecycles remain UNTESTED-LIVE.
+
+The right-sidebar preview additionally requests the next keyboard layout and
+can enable a fixed 4500 K night-light or disable it. These controls activate
+the respective adapters only while the sidebar is visible. The keyboard adapter
+now defers failed-start detection so a normal process exit does not erase a
+valid response or emit a second completion. Layout switching and night-light
+state changes are requests, not verified acknowledgements. UNTESTED-LIVE.

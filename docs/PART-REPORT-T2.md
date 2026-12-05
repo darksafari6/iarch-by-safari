@@ -253,3 +253,23 @@ and keyboard, toggle Bluetooth, test absent or stalled brightnessctl, and check
 control wrapping at narrow widths. A timeout does not confirm a device change.
 The session shell remains guarded; the remaining unchecked implementation and
 live verification items above still preclude a Part 2 completion claim.
+
+### Gallery controls and keyboard lifecycle
+
+The isolated gallery now offers temporary quality and reduced-motion controls;
+its catalogue and projection requests are time-bounded and size-checked, with
+late responses ignored. The preview right sidebar requests keyboard layout and
+night-light changes on explicit user action, and only activates those services
+while visible. Keyboard helper completion is deferred to handle the normal
+running-changed-before-exited order without dropping success or emitting a
+duplicate result. `tests/qml/CompletionHarness.qml` exercises this with fake I/O;
+its runtime test skipped because native Qt libraries are missing. Changed QML
+passed qmllint against mock Quickshell imports. `python -m unittest discover -s
+tests -p 'test_*.py'` ran 2,547 tests with 10 skipped; workflow syntax,
+shellcheck, shell suites, generators, schemas, contrast, TOML, keybind, legacy
+and gitlink gates passed. These controls, helper timing, gallery and service
+behavior remain **UNTESTED-LIVE**.
+
+Part 2 is still not complete: the session entry point remains guarded and
+actual surface designs, comprehensive gallery states, background blur and
+full integration are not delivered. No final version bump is claimed.

@@ -34,3 +34,8 @@ open on demand. Segmented options expose their selected state as accessible
 radio buttons and show keyboard focus. User-provided labels use plain text rather
 than rich-text interpretation. This is not yet proof of every component state,
 screen-reader behavior or live rendering; those remain UNTESTED-LIVE.
+
+The isolated gallery exposes temporary quality and reduced-motion selectors for
+inspecting the current projection; these controls do not persist preferences.
+Catalogue and projection helpers time out after ten seconds and ignore late
+results. Gallery rendering and interaction remain UNTESTED-LIVE.

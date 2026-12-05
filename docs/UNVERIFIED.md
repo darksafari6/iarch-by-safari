@@ -471,3 +471,9 @@ qmllint uses synthetic Quickshell types, not a compositor, real bus or audio.
   Bluetooth power and brightness requests with mouse and keyboard, missing and
   stalled brightnessctl, and rapid sidebar visibility changes. Confirm narrow
   control rows wrap and timeout messages do not imply changes were rolled back.
+
+- **UNTESTED-LIVE (gallery quality and keyboard/night light):** in a disposable
+  session, inspect gallery quality and reduced-motion changes, stall its helpers
+  and verify late results do not change the accepted pack. Open and close the
+  right sidebar and explicitly cycle the keyboard and toggle night light; verify
+  failed/missing helpers and confirm no device change occurs on merely opening it.

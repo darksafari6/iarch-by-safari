@@ -17,16 +17,20 @@ QtObject {
     property bool pendingRefresh: false
     property bool reading: false
     property bool changing: false
+    property int readGeneration: 0
+    property int writeGeneration: 0
     signal switchFinished(bool success)
     function refresh() {
         if (!active) return
         if (reader.running || reading) { pendingRefresh = true; return }
+        readGeneration += 1
         reading = true
         readTimeout.restart()
         reader.running = true
     }
     function cycle(direction) {
-        if (!active || !available || changing || (direction !== "next" && direction !== "prev")) return false
+        if (!active || !available || changing || writer.running || (direction !== "next" && direction !== "prev")) return false
+        writeGeneration += 1
         changing = true
         writer.command = ["hyprctl", "switchxkblayout", "current", direction]
         writeTimeout.restart()
@@ -35,7 +39,7 @@ QtObject {
     }
     onActiveChanged: {
         if (active) refresh()
-        else { readTimeout.stop(); reader.running = false; pendingRefresh = false; reading = false; available = false }
+        else { root.readTimeout.stop(); reader.running = false; pendingRefresh = false; reading = false; available = false }
     }
     property Connections events: Connections {
         target: Hyprland
@@ -56,10 +60,17 @@ QtObject {
         id: reader
         command: ["hyprctl", "-j", "devices"]
         stdout: StdioCollector { id: readOutput }
-        onRunningChanged: if (!running && root.reading) { readTimeout.stop(); root.reading = false; root.available = false; root.error = "Keyboard query unavailable" }
+        onRunningChanged: if (!running && root.reading) {
+            let request = root.readGeneration
+            Qt.callLater(function() {
+                if (reader.running || !root.reading || root.readGeneration !== request) return
+                root.readTimeout.stop(); root.reading = false; root.available = false; root.error = "Keyboard query unavailable"
+                if (root.pendingRefresh) { root.pendingRefresh = false; root.refresh() }
+            })
+        }
         onExited: function(exitCode, exitStatus) {
             if (!root.reading) return
-            readTimeout.stop()
+            root.readTimeout.stop()
             root.reading = false
             let data = exitCode === 0 && exitStatus === 0 ? KeyboardParser.parse(readOutput.text) : null
             if (data && root.active) {
@@ -72,10 +83,16 @@ QtObject {
     property var writeProcess: Process {
         id: writer
         stdout: StdioCollector { id: writeOutput }
-        onRunningChanged: if (!running && root.changing) { writeTimeout.stop(); root.changing = false; root.error = "Layout switch unavailable"; root.switchFinished(false) }
+        onRunningChanged: if (!running && root.changing) {
+            let request = root.writeGeneration
+            Qt.callLater(function() {
+                if (writer.running || !root.changing || root.writeGeneration !== request) return
+                root.writeTimeout.stop(); root.changing = false; root.error = "Layout switch unavailable"; root.switchFinished(false)
+            })
+        }
         onExited: function(exitCode, exitStatus) {
             if (!root.changing) return
-            writeTimeout.stop()
+            root.writeTimeout.stop()
             root.changing = false
             let success = exitCode === 0 && exitStatus === 0 && writeOutput.text.trim() === "ok"
             if (!success) root.error = "Layout switch failed"

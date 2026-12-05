@@ -23,6 +23,12 @@ Item {
     property var startup: Services.StartupTheme { helper: "/fake/projection"; runtime: root.startupRuntime; bridge: root.startupBridge }
     property var spectrum: Services.Visualizer { id: spectrumAdapter; configPath: "/fake/cava.ini" }
     property var brightness: Services.Brightness { id: brightnessAdapter }
+    property int keyboardCompletions: 0
+    property bool keyboardSuccess: false
+    property var keyboard: Services.Keyboard {
+        id: keyboardAdapter
+        onSwitchFinished: function(success) { root.keyboardCompletions++; root.keyboardSuccess = success }
+    }
     property var store: Services.LocalStore { id: storeAdapter; helper: "/fake/store"; kind: "todo" }
     property var queuedStore: Services.LocalStore { id: refreshingStore; helper: "/fake/store"; kind: "todo" }
     property var input: Services.InputToggles { id: inputAdapter; helper: "/fake/input" }
@@ -50,6 +56,12 @@ Item {
         brightnessAdapter.active = true
         brightnessAdapter.readProcess.stdout.text = 'panel,backlight,40,40%,100'
         brightnessAdapter.readProcess.running = false; brightnessAdapter.readProcess.exited(0, 0)
+        keyboardAdapter.active = true
+        keyboardAdapter.readProcess.stdout.text = '{"keyboards":[{"main":true,"name":"kbd","active_keymap":"English"}]}'
+        keyboardAdapter.readProcess.running = false; keyboardAdapter.readProcess.exited(0, 0)
+        if (!keyboardAdapter.cycle("next")) return "keyboard cycle refused"
+        keyboardAdapter.writeProcess.stdout.text = 'ok'
+        keyboardAdapter.writeProcess.running = false; keyboardAdapter.writeProcess.exited(0, 0)
         if (!soundAdapter.play("switch")) return "sound request refused"
         soundAdapter.processObject.stdout.text = '{"played":true}'
         soundAdapter.processObject.running = false
@@ -89,6 +101,7 @@ Item {
     }
     function verify() {
         if (!spectrumAdapter.stream.running || spectrumAdapter.stoppingForInactivity) return "spectrum did not restart after visibility change"
+        if (keyboardCompletions !== 1 || !keyboardSuccess || keyboardAdapter.layout !== "English") return "keyboard completion duplicated or lost"
         if (!brightnessAdapter.available || brightnessAdapter.percent !== 40) return "brightness exit ordering lost success"
         if (!brightnessAdapter.setPercent(50)) return "brightness write refused"
         brightnessAdapter.writeTimeout.triggered(); brightnessAdapter.writeProcess.exited(0, 0)
