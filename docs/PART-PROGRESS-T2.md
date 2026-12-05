@@ -104,3 +104,6 @@ implemented and verified as described in the report.
 
 - Aligned Dynamic entry-point preflight with XDG config discovery. No tests run;
   session behavior remains UNTESTED-LIVE.
+
+- Bounded sound requests and serialized cancelled workers. No tests run;
+  playback remains UNTESTED-LIVE.

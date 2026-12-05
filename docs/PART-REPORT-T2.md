@@ -582,3 +582,11 @@ The Dynamic shell entry-point lookup now honors an absolute `XDG_CONFIG_HOME`,
 matching the opt-in setup link. A relative value is refused rather than probing
 a different directory. This is a code change only; no tests or lint were run
 per user instruction. Config discovery and session startup remain UNTESTED-LIVE.
+
+### Bounded sound requests (UNTESTED-LIVE)
+
+Sound requests now have a 20-second adapter deadline and do not reuse the worker
+until a timed-out child exits. A timeout emits one failure and is not retried;
+a missing exit event fails closed. No tests or lint were run per user
+instruction. Verify missing player, normal playback and a forced timeout in a
+disposable session. Part 2 remains incomplete and the session guard remains.
