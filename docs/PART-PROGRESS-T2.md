@@ -5,7 +5,7 @@
 - [ ] Task 3: pure QtQuick components and full-state gallery
 - [ ] Task 4: validated theme runtime and hot swap
 - [ ] Task 5: motion helpers and reduced-motion fallbacks
-- [ ] Task 6: licensed fonts and icons
+- [x] Task 6: licensed fonts and icons (loader and fallback implemented; live rendering UNTESTED-LIVE; installer copying is Part 7)
 - [ ] Task 7: quality, performance and battery behavior
 - [ ] Task 8: doctor and documentation
 - [ ] Task 9: tests and repository gates
@@ -14,3 +14,23 @@
 Existing experimental implementation and outstanding items are inventoried in
 `docs/PART-REPORT-T2.md`. Live behavior remains UNTESTED-LIVE; the session
 readiness guard is not removed without implementing its safety requirements.
+
+Latest code batch: connected visible core consumers to demand-gated adapters,
+added subprocess timeouts and deferred completion handling, and added mock QML
+harness coverage. The boxes above remain unchecked until their full criteria are
+implemented and verified as described in the report.
+
+- Further Part 2 work covers deferred process failures, store timeout, left-sidebar demand and gallery startup; see `PART-REPORT-T2.md`. The guarded shell and checklist remain incomplete.
+
+- Gallery states, keyboard accessibility, plain-text labels, stagger policy and queued store refresh added; see `PART-REPORT-T2.md` for limits.
+
+- Notification helper and startup bounds, theme request serialization and
+  visualizer hide/show handling added; fake-I/O harnesses are UNTESTED-LIVE and
+  skipped here. See `PART-REPORT-T2.md` for checks and remaining scope.
+
+- Added minimal user-initiated preview controls, quality-gated surface shadow,
+  and explicit notification bus owner count. Tests and live limitations are
+  recorded in `PART-REPORT-T2.md`; other checklist items remain incomplete.
+
+- Added preview brightness/Bluetooth controls and bounded brightness requests;
+  fake-QML and live verification limits are recorded in `PART-REPORT-T2.md`.

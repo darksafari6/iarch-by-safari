@@ -114,6 +114,36 @@ class ThemePacks(unittest.TestCase):
             self.assertIn("Inherits=freedesktop", sound_index.read_text(encoding="utf-8"))
 
 
+    def test_classic_accepts_no_transition_option(self):
+        parser = session_theme.build_parser()
+        args = parser.parse_args(['apply', 'forest-night', '--no-transition', '--dry-run'])
+        self.assertTrue(args.no_transition)
+        self.assertTrue(args.dry_run)
+
+    def test_classic_rollback_restores_bytes_and_refuses_stale_edits(self):
+        from iarch.cli import theme_classic_transaction
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            config = home / '.config'
+            env = {'HOME': tmp, 'IARCH_CONFIG_DIR': str(config / 'iarch'),
+                   'IARCH_STATE_DIR': str(home / 'state')}
+            selection = session_theme.choice_path(env)
+            selection.parent.mkdir(parents=True)
+            original = b'{"id":"violet-glass"}\n'
+            selection.write_bytes(original)
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(0, session_theme.apply_theme('forest-night', config, env, no_reload=True))
+            output = config / 'hypr/generated/theme.lua'
+            applied = output.read_bytes()
+            output.write_text('user edit\n')
+            with self.assertRaisesRegex(session_theme.SessionThemeError, 'changed since apply'):
+                theme_classic_transaction.rollback(env=env)
+            self.assertEqual('user edit\n', output.read_text())
+            output.write_bytes(applied)
+            self.assertEqual('rolled-back', theme_classic_transaction.rollback(env=env)['verdict'])
+            self.assertEqual(original, selection.read_bytes())
+            self.assertFalse(output.exists())
+
     def test_apply_links_a_pack_sound_into_noctalias_native_event(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)

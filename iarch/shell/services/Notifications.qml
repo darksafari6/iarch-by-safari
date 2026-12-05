@@ -13,6 +13,9 @@ QtObject {
     property bool available: false
     property string error: "Notification server ownership is unverified"
     property bool ownerBusy: false
+    property int ownerRequest: 0
+    property int historyRequest: 0
+    property int writerRequest: 0
     property var queue: []
     property bool inFlight: false
     // Only a consumer that really provides action buttons/image rendering may opt in.
@@ -30,15 +33,19 @@ QtObject {
         return true
     }
     function refreshOwner() {
-        if (!helper || ownerBusy) return false
+        if (!helper || ownerBusy || ownerReader.running) return false
+        ownerRequest += 1
         ownerBusy = true
+        ownerTimeout.restart()
         ownerReader.command = ["python3", helper, "owner", "--pid", String(Quickshell.processId)]
         ownerReader.running = true
         return true
     }
     function refreshHistory() {
-        if (!helper || historyBusy) return false
+        if (!helper || historyBusy || historyReader.running) return false
+        historyRequest += 1
         historyBusy = true
+        historyTimeout.restart()
         historyReader.command = ["python3", helper, "read"]
         historyReader.running = true
         return true
@@ -61,10 +68,12 @@ QtObject {
         drain()
     }
     function drain() {
-        if (writer.running || queue.length === 0 || !helper) return
+        if (writer.running || inFlight || queue.length === 0 || !helper) return
+        writerRequest += 1
         writer.command = ["python3", helper, "append"]
         writer.stdinEnabled = true
         inFlight = true
+        writerTimeout.restart()
         writer.running = true
     }
     property var serverObject: NotificationServer {
@@ -82,14 +91,48 @@ QtObject {
         }
     }
     property Timer initialOwnerProbe: Timer { interval: 500; running: true; onTriggered: root.refreshOwner() }
+    property Timer ownerTimeout: Timer {
+        interval: 15000
+        onTriggered: {
+            if (!root.ownerBusy) return
+            root.ownerBusy = false; root.available = false; root.error = "Notification ownership probe timed out"
+            ownerReader.running = false
+        }
+    }
+    property Timer historyTimeout: Timer {
+        interval: 15000
+        onTriggered: {
+            if (!root.historyBusy) return
+            root.historyBusy = false; root.error = "Notification history read timed out"
+            historyReader.running = false
+        }
+    }
+    property Timer writerTimeout: Timer {
+        interval: 15000
+        onTriggered: {
+            if (!root.inFlight) return
+            root.inFlight = false; root.error = "Notification history write timed out; it may have been saved"
+            root.queue = root.queue.slice(1)
+            writer.running = false
+            Qt.callLater(root.drain)
+        }
+    }
     property var ownerProbe: Process {
         id: ownerReader
         stdout: StdioCollector { id: ownerOutput }
-        onRunningChanged: if (!running && root.ownerBusy) { root.ownerBusy = false; root.available = false; root.error = "Notification ownership probe unavailable" }
+        onRunningChanged: if (!running && root.ownerBusy) {
+            let request = root.ownerRequest
+            Qt.callLater(function() {
+                if (ownerReader.running || !root.ownerBusy || request !== root.ownerRequest) return
+                root.ownerTimeout.stop(); root.ownerBusy = false; root.available = false
+                root.error = "Notification ownership probe unavailable"
+            })
+        }
         onExited: function(exitCode, exitStatus) {
-            root.ownerBusy = false
+            if (!root.ownerBusy) return
+            root.ownerTimeout.stop(); root.ownerBusy = false
             try {
-                if (exitCode !== 0 || exitStatus !== 0) throw new Error("failed")
+                if (exitCode !== 0 || exitStatus !== 0 || ownerOutput.text.length > 4096) throw new Error("failed")
                 let data = JSON.parse(ownerOutput.text)
                 if (typeof data.available !== "boolean" || typeof data.error !== "string") throw new Error("invalid")
                 root.available = data.available; root.error = data.error.slice(0, 500)
@@ -99,11 +142,19 @@ QtObject {
     property var historyReaderProcess: Process {
         id: historyReader
         stdout: StdioCollector { id: historyOutput }
-        onRunningChanged: if (!running && root.historyBusy) { root.historyBusy = false; root.error = "Notification history unavailable" }
+        onRunningChanged: if (!running && root.historyBusy) {
+            let request = root.historyRequest
+            Qt.callLater(function() {
+                if (historyReader.running || !root.historyBusy || request !== root.historyRequest) return
+                root.historyTimeout.stop(); root.historyBusy = false; root.error = "Notification history unavailable"
+            })
+        }
         onExited: function(exitCode, exitStatus) {
-            root.historyBusy = false
+            if (!root.historyBusy) return
+            root.historyTimeout.stop(); root.historyBusy = false
             if (exitCode !== 0 || exitStatus !== 0) { root.error = "Notification history read failed"; return }
             try {
+                if (historyOutput.text.length > 2097152) throw new Error("response too large")
                 let data = JSON.parse(historyOutput.text)
                 if (!data || data.schema_version !== 1 || !Array.isArray(data.items) || data.items.length > 200) throw new Error("invalid history")
                 root.history = data.items
@@ -116,19 +167,23 @@ QtObject {
         stdout: StdioCollector { }
         stderr: StdioCollector { id: errors }
         onRunningChanged: if (!running && root.inFlight) {
-            // FailedToStart emits runningChanged but not exited. Discard this
-            // failed item so a missing helper cannot permanently wedge the queue.
-            root.inFlight = false
-            root.error = "Notification history helper unavailable"
-            root.queue = root.queue.slice(1)
-            Qt.callLater(root.drain)
+            let request = root.writerRequest
+            Qt.callLater(function() {
+                // A successful process can signal running=false before exited.
+                if (writer.running || !root.inFlight || request !== root.writerRequest) return
+                root.writerTimeout.stop(); root.inFlight = false
+                root.error = "Notification history helper unavailable"
+                root.queue = root.queue.slice(1)
+                Qt.callLater(root.drain)
+            })
         }
         onStarted: {
             write(JSON.stringify(root.queue[0]))
             stdinEnabled = false
         }
         onExited: function(exitCode, exitStatus) {
-            root.inFlight = false
+            if (!root.inFlight) return
+            root.writerTimeout.stop(); root.inFlight = false
             if (exitCode !== 0 || exitStatus !== 0) root.error = "Notification history: " + errors.text.slice(0, 300)
             root.queue = root.queue.slice(1)
             Qt.callLater(root.drain)

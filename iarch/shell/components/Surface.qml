@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Safari — GPL-3.0-or-later
 // Pure theme-token surface. Canvas rendering is UNTESTED-LIVE.
 import QtQuick
+import QtQuick.Effects
 import "../runtime" as Runtime
 
 Item {
@@ -17,6 +18,15 @@ Item {
     Canvas {
         id: canvas
         anchors.fill: parent
+        // A shadow is purely decorative and removed entirely in low quality.
+        layer.enabled: Runtime.Theme.shadowsEnabled
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: Runtime.Theme.background
+            shadowBlur: 0.6
+            shadowOpacity: 0.5
+            shadowVerticalOffset: 3
+        }
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
         Connections {

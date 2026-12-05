@@ -32,7 +32,7 @@ Item {
     Text {
         anchors.fill: parent
         visible: !root.known || iconImage.status === Image.Error
-        text: root.glyph
+        textFormat: Text.PlainText; text: root.glyph
         color: root.tint
         font.family: Runtime.Theme.fontUi
         horizontalAlignment: Text.AlignHCenter

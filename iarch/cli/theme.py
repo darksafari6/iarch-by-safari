@@ -549,7 +549,16 @@ def cmd_apply(args: argparse.Namespace, env: Dict[str, str]) -> int:
     if args.dry_run:
         return _cmd_apply_locked(args, env)
     with session_lock.session_lock(env):
-        return _cmd_apply_locked(args, env)
+        from iarch.cli import session_guard, theme_records
+        session_guard.assert_ready(env)
+        try:
+            selected = theme_records.read_selection(env)
+        except (OSError, ValueError) as exc:
+            raise ThemeError(f'cannot read theme selection: {exc}') from exc
+        if selected['engine'] != 'classic':
+            raise RefusedError('legacy Classic preset apply is unavailable while a Dynamic theme is selected')
+        from iarch.cli import theme_legacy_transaction
+        return theme_legacy_transaction.apply(args, env)
 
 
 def _cmd_apply_locked(args: argparse.Namespace, env: Dict[str, str]) -> int:
@@ -656,6 +665,8 @@ def build_parser() -> argparse.ArgumentParser:
                          help=f"live config root to write under (default {default_home})")
     apply_p.add_argument("--no-reload", action="store_true",
                          help="write the files but do not ask the compositor or shell to reload")
+    apply_p.add_argument("--no-transition", action="store_true",
+                         help="compatibility option; Classic presets do not use Dynamic transitions")
     apply_p.add_argument("--dry-run", action="store_true",
                          help="render and report only; write nothing, change no settings, "
                               "reload nothing")
@@ -683,7 +694,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         from iarch.cli import theme_pack_cli, theme_records
         if theme_records.read_selection().get("engine") == "dynamic":
             return theme_pack_cli.main(values)
-    if values and values[0] == "rollback":
+    if values and values[0] in ("rollback", "recover"):
         from iarch.cli import theme_pack_cli
         return theme_pack_cli.main(values)
     if values and values[0] == "apply" and len(values) > 1:

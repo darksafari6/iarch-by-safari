@@ -41,6 +41,20 @@ class HandoffTests(unittest.TestCase):
                     'IARCH_CONFIG_DIR': str(root / 'config')}
         self.fake = FakeSession()
 
+    def test_real_dynamic_spawn_receives_session_only_environment(self):
+        from iarch.cli import shell_switch
+        from iarch.lib import processes
+        control = handoff.ProcessControl(env=self.env)
+        with mock.patch.object(shell_switch, '_preflight', return_value=None), \
+             mock.patch.object(processes, 'spawn', return_value=42) as spawn:
+            self.assertTrue(control.start('dynamic'))
+        command = spawn.call_args.args[0]
+        child_env = spawn.call_args.kwargs['env']
+        self.assertEqual(theme_engine.engine('dynamic').start_command, command)
+        self.assertEqual('1', child_env['IARCH_ENABLE_NOTIFICATIONS'])
+        self.assertEqual(str(Path(__file__).resolve().parents[1]), child_env['IARCH_SHELL_ROOT'])
+        self.assertEqual(self.env['HOME'], child_env['HOME'])
+
     def args(self):
         return dict(env=self.env, probe=self.fake, control=self.fake,
                     clock=self.fake.clock, sleep=self.fake.sleep)

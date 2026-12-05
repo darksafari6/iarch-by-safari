@@ -16,7 +16,7 @@ QtObject {
     property bool commitWhenReady: false
 
     function prepare(themeId, noTransition) {
-        if (!helper || !runtime || process.running || !/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(themeId) || themeId.length > 120)
+        if (!helper || !runtime || state === "pending" || worker.running || !/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(themeId) || themeId.length > 120)
             return "rejected"
         sequence = (sequence % 1000000000) + 1
         token = String(sequence)
@@ -25,8 +25,9 @@ QtObject {
         state = "pending"
         immediate = noTransition
         commitWhenReady = false
-        process.command = ["python3", helper, themeId]
-        process.running = true
+        worker.command = ["python3", helper, themeId]
+        requestTimeout.restart()
+        worker.running = true
         return "pending:" + token
     }
     // Queues a fresh validation of the last accepted pack; failure preserves it.
@@ -47,20 +48,41 @@ QtObject {
         state = "consumed"
         return runtime.acceptBundle(bundle, immediate)
     }
+    property Timer timeout: Timer {
+        id: requestTimeout
+        interval: 10000
+        onTriggered: {
+            if (root.state !== "pending") return
+            root.state = "failed"
+            root.commitWhenReady = false
+            worker.running = false
+        }
+    }
     property var process: Process {
-        id: process
+        id: worker
         stdout: StdioCollector { id: output }
         stderr: StdioCollector { id: errorOutput }
         onRunningChanged: {
-            // FailedToStart emits runningChanged but not exited upstream.
-            if (!running && root.state === "pending") root.state = "failed"
+            // A normal exit may clear running before emitting exited. Delay the
+            // FailedToStart verdict so a client cannot observe a false failure.
+            if (!running && root.state === "pending") {
+                let requestToken = root.token
+                Qt.callLater(function() {
+                    if (!worker.running && root.state === "pending" && root.token === requestToken) {
+                        requestTimeout.stop(); root.state = "failed"; root.commitWhenReady = false
+                    }
+                })
+            }
         }
         onExited: function(exitCode, exitStatus) {
+            if (root.state !== "pending") return
+            requestTimeout.stop()
             if (exitCode !== 0 || exitStatus !== 0) {
                 root.state = "failed"
                 return
             }
             try {
+                if (output.text.length > 1048576) throw new Error("response too large")
                 let bundle = JSON.parse(output.text)
                 if (!root.runtime.validBundle(bundle) || bundle.theme.id !== root.requestedId) {
                     root.state = "failed"

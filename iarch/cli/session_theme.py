@@ -643,7 +643,8 @@ def _build_actions(pack: Dict[str, Any], config_home: Path,
     return actions
 
 
-def _apply_actions(actions: Sequence[Tuple[str, Path, str]], env: Mapping[str, str]) -> Tuple[List[Path], Dict[Path, Tuple[str, Optional[bytes], Optional[str]]]]:
+def _apply_actions(actions: Sequence[Tuple[str, Path, str]], env: Mapping[str, str],
+                   *, rollback_on_failure: bool = True) -> Tuple[List[Path], Dict[Path, Tuple[str, Optional[bytes], Optional[str]]]]:
     snapshots: Dict[Path, Tuple[str, Optional[bytes], Optional[str]]] = {}
     changed: List[Path] = []
     try:
@@ -665,11 +666,12 @@ def _apply_actions(actions: Sequence[Tuple[str, Path, str]], env: Mapping[str, s
             else:
                 raise SessionThemeError(f"unknown write action {kind!r}")
     except BaseException:
-        for path, old in reversed(list(snapshots.items())):
-            try:
-                _restore(path, old)
-            except OSError:
-                pass
+        if rollback_on_failure:
+            for path, old in reversed(list(snapshots.items())):
+                try:
+                    _restore(path, old)
+                except OSError:
+                    pass
         raise
     return changed, snapshots
 
@@ -811,6 +813,18 @@ def _apply_wallpaper(pack: Dict[str, Any]) -> None:
 
 def render_active(config_home: Path, env: Mapping[str, str],
                   game_mode_override: Optional[bool] = None) -> List[Path]:
+    from iarch.cli import session_guard
+    from iarch.lib import session_lock
+    with session_lock.session_lock(env):
+        session_guard.assert_ready(env)
+        from iarch.cli import theme_records
+        if theme_records.read_selection(env)['engine'] != 'classic':
+            raise SessionThemeError('Classic rendering is unavailable while a Dynamic theme is selected')
+        return _render_active_locked(config_home, env, game_mode_override)
+
+
+def _render_active_locked(config_home: Path, env: Mapping[str, str],
+                          game_mode_override: Optional[bool] = None) -> List[Path]:
     theme_id, _saved = current_theme_id(env)
     pack = load_theme(theme_id)
     actions = _build_actions(pack, config_home, env, game_mode_override)
@@ -871,7 +885,9 @@ def apply_theme(theme_id: str, config_home: Path, env: Mapping[str, str],
     if dry_run:
         return _apply_theme_locked(theme_id, config_home, env, no_reload, dry_run)
     with session_lock.session_lock(env):
-        return _apply_theme_locked(theme_id, config_home, env, no_reload, dry_run)
+        from iarch.cli import session_guard, theme_classic_transaction
+        session_guard.assert_ready(env)
+        return theme_classic_transaction.apply(theme_id, config_home, env, no_reload=no_reload)
 
 
 def _apply_theme_locked(theme_id: str, config_home: Path, env: Mapping[str, str],
@@ -991,6 +1007,8 @@ def build_parser() -> argparse.ArgumentParser:
     apply.add_argument("theme_id", choices=theme_ids())
     apply.add_argument("--config-home", default=os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config")))
     apply.add_argument("--no-reload", action="store_true")
+    apply.add_argument("--no-transition", action="store_true",
+                       help="compatibility option; Classic applies do not use Dynamic transitions")
     apply.add_argument("--dry-run", action="store_true")
     apply.set_defaults(func="apply")
     render = sub.add_parser("render", help="render the saved theme choice without reloading")

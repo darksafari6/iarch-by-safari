@@ -610,6 +610,17 @@ def shell_diagnostics(env, dynamic_running=False, run=None):
     return {'tools': tools, 'font_assets': fonts, 'pack': pack, 'ipc': ipc}
 
 
+def notification_owner_count(notification):
+    """Count owners of the well-known bus name, or None if unprobed.
+
+    D-Bus permits at most one owner of a well-known name. This does not count
+    other notification processes that are running without owning the name.
+    """
+    if not notification.get('searched'):
+        return None
+    return 1 if notification.get('unique_name') else 0
+
+
 def cmd_shell(args: argparse.Namespace) -> int:
     """One shell engine and one notification server: report both, change nothing.
 
@@ -625,6 +636,7 @@ def cmd_shell(args: argparse.Namespace) -> int:
     report["daemons"] = competing_daemons(run=runner.run)
     running = [key for key, scan in sorted(report["engines"].items()) if scan["pids"]]
     notification = report["notification"]
+    report["notification_owner_count"] = notification_owner_count(notification)
     problems: List[str] = list(report["violations"])
     searchable = any(scan["searched"] for scan in report["engines"].values())
     if searchable and not running:
@@ -662,6 +674,8 @@ def cmd_shell(args: argparse.Namespace) -> int:
         print(f"  selected:    {engines.engine(report['selected']).name}")
         owner = notification["engine"] or (notification["unique_name"] or "nobody")
         print(f"  notifications: {owner} owns {notification['name']}")
+        owner_count = report['notification_owner_count']
+        print(f"  notification bus owners: {owner_count if owner_count is not None else 'unknown'}")
         diagnostics = report["dynamic_diagnostics"]
         for tool, found in diagnostics["tools"].items():
             print(f"  {tool}: {'available' if found else 'not found'}")

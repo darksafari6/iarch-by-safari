@@ -34,6 +34,31 @@ class ComponentTests(unittest.TestCase):
         self.assertIn('signal themeRequested(string themeId)', gallery)
         self.assertNotIn('import Quickshell', gallery)
 
+    def test_gallery_includes_accessible_control_states(self):
+        gallery = (ROOT / 'iarch/shell/Gallery.qml').read_text()
+        for sample in ('Disabled button', 'Disabled add', 'Disabled off', 'Disabled on',
+                       'Minimum slider', 'Maximum slider', 'Empty progress', 'Complete progress',
+                       'Filled text field', 'Disabled text field', 'selectedDay: 15'):
+            self.assertIn(sample, gallery)
+        segmented = (COMPONENTS / 'Segmented.qml').read_text()
+        self.assertIn('Accessible.role: Accessible.RadioButton', segmented)
+        self.assertIn('Accessible.checked: index === root.selectedIndex', segmented)
+        self.assertIn('segment.activeFocus', segmented)
+
+    def test_untrusted_labels_are_plain_text(self):
+        for name in ('Avatar', 'Chip', 'Icon', 'KeyboardKey', 'NotificationCard',
+                     'PillButton', 'Segmented', 'TodoList', 'ToggleCircle', 'ToggleTile', 'WindowTile'):
+            self.assertIn('textFormat: Text.PlainText', (COMPONENTS / (name + '.qml')).read_text(), name)
+        content = (ROOT / 'iarch/shell/services/SurfaceContent.qml').read_text()
+        self.assertGreaterEqual(content.count('textFormat: Text.PlainText'), 2)
+
+    def test_gallery_bootstraps_reference_without_enabling_the_session(self):
+        gallery = (ROOT / 'iarch/shell/GalleryShell.qml').read_text()
+        self.assertIn('themes: ["dynamic-reference"]', gallery)
+        self.assertIn('command: ["python3", root.helper, "--reference-preview"]', gallery)
+        self.assertNotIn('Services.Notifications', gallery)
+        self.assertNotIn('ShellCore {', gallery)
+
     def test_surface_host_has_six_lazy_loaders_and_stays_guarded(self):
         host = (ROOT / 'iarch/shell/services/SurfaceHost.qml').read_text()
         for name in ('bar', 'overview', 'sidebar-right', 'sidebar-left', 'dock', 'osk'):
@@ -58,6 +83,65 @@ class ComponentTests(unittest.TestCase):
             self.assertIn(snippet, core)
         self.assertIn('IARCH_SHELL_SKELETON_NOT_READY', (ROOT / 'iarch/shell/shell.qml').read_text())
 
+    def test_surface_shadow_obeys_quality_policy(self):
+        surface = (COMPONENTS / 'Surface.qml').read_text()
+        self.assertIn('layer.enabled: Runtime.Theme.shadowsEnabled', surface)
+        self.assertIn('shadowEnabled: true', surface)
+        self.assertIn('shadowColor: Runtime.Theme.background', surface)
+
+    def test_preview_controls_are_pure_and_user_initiated(self):
+        controls = (ROOT / 'iarch/shell/services/ServiceControls.qml').read_text()
+        self.assertNotIn('import Quickshell', controls)
+        for request in ('root.audio.setMuted(', 'root.audio.setVolume(', 'root.media.toggle()',
+                        'root.media.previous()', 'root.media.next()', 'root.timer.start()',
+                        'root.timer.pause()', 'root.stopwatch.reset()', 'root.todo.add(', 'root.todo.toggle('):
+            self.assertIn(request, controls)
+        self.assertIn('onMoved: root.audio.setVolume(value)', controls)
+        self.assertIn('root.media.canNext', controls)
+        self.assertIn('root.bluetooth.setPowered(', controls)
+        self.assertIn('root.brightness.setPercent(', controls)
+        self.assertIn('root.todo.available && !root.todo.busy', controls)
+        self.assertIn('Flow {', controls)
+        view = (ROOT / 'iarch/shell/services/SurfaceContent.qml').read_text()
+        self.assertIn('ServiceControls {', view)
+        self.assertIn('ScrollView {', view)
+
+    def test_additional_service_demand_and_placeholder_consumers(self):
+        core = (ROOT / 'iarch/shell/ShellCore.qml').read_text()
+        view = (ROOT / 'iarch/shell/services/SurfaceContent.qml').read_text()
+        for snippet in ('id: visualizer;', 'active: shell.shown("dock")',
+                        'id: brightness; active: shell.shown("sidebar-right")',
+                        'id: bluetooth; active: shell.shown("sidebar-right")',
+                        'id: compositor; active: shell.shown("overview")'):
+            self.assertIn(snippet, core)
+        for snippet in ('Components.Spectrum {', 'root.brightnessLabel', 'root.bluetoothLabel', 'root.workspaceLabel'):
+            self.assertIn(snippet, view)
+
+    def test_asynchronous_helpers_have_bounded_requests_and_deferred_failure(self):
+        services = ROOT / 'iarch/shell/services'
+        for name in ('Network.qml', 'Stats.qml', 'ThemeBridge.qml'):
+            text = (services / name).read_text()
+            self.assertIn('interval: 15000' if name != 'ThemeBridge.qml' else 'interval: 10000', text)
+            self.assertIn('Qt.callLater', text)
+            self.assertIn('onExited:', text)
+        for name in ('Sounds.qml', 'Notifications.qml'):
+            self.assertIn('Qt.callLater', (services / name).read_text())
+        notifications = (services / 'Notifications.qml').read_text()
+        for name in ('ownerTimeout', 'historyTimeout', 'writerTimeout'):
+            self.assertIn('property Timer ' + name, notifications)
+        self.assertIn('if (!root.inFlight) return', notifications)
+        startup = (services / 'StartupTheme.qml').read_text()
+        self.assertIn('Selected theme reader timed out', startup)
+        self.assertIn('if (!root.pending) return', startup)
+        brightness = (services / 'Brightness.qml').read_text()
+        for name in ('readTimeout', 'writeTimeout'):
+            self.assertIn('property Timer ' + name, brightness)
+        self.assertIn('generation !== root.readGeneration', brightness)
+        self.assertIn('generation !== root.writeGeneration', brightness)
+        bridge = (services / 'ThemeBridge.qml').read_text()
+        self.assertIn('state === "pending" || worker.running', bridge)
+        self.assertIn('output.text.length > 1048576', bridge)
+
     def test_motion_inventory_and_clock(self):
         names = {p.stem for p in (COMPONENTS / 'motion').glob('*.qml')}
         self.assertEqual(names, {'ChamferReveal', 'CrossFade', 'HoverLift', 'NumberRoll', 'PressSquish',
@@ -65,13 +149,18 @@ class ComponentTests(unittest.TestCase):
                                  'SpectrumSmoothing', 'Stagger'})
         clock = ROOT / 'iarch/shell/services/Clock.qml'
         self.assertIn('running: root.active', clock.read_text())
+        stagger = (COMPONENTS / 'motion/Stagger.qml').read_text()
+        self.assertIn('function onAnimationsEnabledChanged() { if (!Runtime.Theme.animationsEnabled) root.schedule() }', stagger)
+        self.assertIn('if (!Runtime.Theme.animationsEnabled || index <= 0) revealed = true', stagger)
+        for name in ('SlideIn', 'ScaleIn', 'Stagger', 'ShimmerLoading'):
+            self.assertIn('easing.type: Runtime.Theme.easing', (COMPONENTS / 'motion' / (name + '.qml')).read_text())
 
     def test_qmllint_when_available(self):
         tool = shutil.which('pyside6-qmllint') or shutil.which('qmllint')
         if tool is None:
             self.skipTest('qmllint is not installed')
         paths = sorted(COMPONENTS.rglob('*.qml')) + [ROOT / 'iarch/shell/services/Clock.qml',
-                ROOT / 'iarch/shell/services/SurfaceContent.qml',
+                ROOT / 'iarch/shell/services/SurfaceContent.qml', ROOT / 'iarch/shell/services/ServiceControls.qml',
                 ROOT / 'iarch/shell/runtime/ThemeRuntime.qml', ROOT / 'iarch/shell/runtime/SurfaceRegistry.qml',
                 ROOT / 'iarch/shell/Gallery.qml']
         result = subprocess.run([tool, '-W', '0', *map(str, paths)], capture_output=True, text=True, timeout=30)
@@ -106,7 +195,8 @@ for p in sorted(Path(sys.argv[1]).rglob("*.qml")) + [Path(p) for p in sys.argv[2
     obj.deleteLater()
 '''
         result = subprocess.run(['python3', '-c', script, str(COMPONENTS), str(ROOT / 'iarch/shell/Gallery.qml'),
-                                 str(ROOT / 'iarch/shell/services/SurfaceContent.qml')], capture_output=True,
+                                 str(ROOT / 'iarch/shell/services/SurfaceContent.qml'),
+                                 str(ROOT / 'iarch/shell/services/ServiceControls.qml')], capture_output=True,
                                 text=True, env=env, timeout=60)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 

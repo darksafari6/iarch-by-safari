@@ -36,7 +36,13 @@ Window {
                 }
                 Text { text: "Current: " + Runtime.Theme.tokens.id; color: Runtime.Theme.text; anchors.verticalCenter: parent.verticalCenter }
             }
-            Text { text: root.error; color: Runtime.Theme.error; visible: root.error.length > 0; wrapMode: Text.Wrap; width: parent.width - 40 }
+            Text { text: root.error; color: Runtime.Theme.error; visible: root.error.length > 0; wrapMode: Text.Wrap; width: parent.width - 40; textFormat: Text.PlainText }
+            Text {
+                width: parent.width - 40
+                text: "Use Tab and Shift+Tab to inspect focus, Space to activate controls, and the pointer to inspect hover. Open the menu and dialog to inspect their states."
+                color: Runtime.Theme.secondary; font.family: Runtime.Theme.fontUi; wrapMode: Text.Wrap
+            }
+            Text { text: "Components and variants"; color: Runtime.Theme.text; font.family: Runtime.Theme.fontDisplay; font.pixelSize: 20 }
             Flow {
                 width: parent.width - 40
                 spacing: Runtime.Theme.spacingLarge
@@ -80,7 +86,34 @@ Window {
                 C.Icon { name: "wifi"; glyph: "★" }
                 C.PillButton { text: "Menu"; onClicked: menu.open() }
                 C.PillButton { text: "Dialog"; onClicked: dialog.open() }
-                C.PillButton { text: "Tooltip"; onHoveredChanged: tip.visible = hovered }
+                C.PillButton { id: tooltipButton; text: "Tooltip"; onHoveredChanged: tip.visible = hovered || activeFocus; onActiveFocusChanged: tip.visible = hovered || activeFocus }
+            }
+            Text { text: "Control states and boundaries"; color: Runtime.Theme.text; font.family: Runtime.Theme.fontDisplay; font.pixelSize: 20 }
+            Flow {
+                width: parent.width - 40
+                spacing: Runtime.Theme.spacingLarge
+                C.PillButton { text: "Disabled button"; enabled: false }
+                C.IconButton { iconText: "+"; Accessible.name: "Disabled add"; enabled: false }
+                C.ToggleTile { label: "Disabled off"; enabled: false }
+                C.ToggleTile { label: "Disabled on"; checked: true; enabled: false }
+                C.ToggleCircle { label: "Off"; enabled: false }
+                C.ToggleCircle { label: "On"; checked: true; enabled: false }
+                C.Slider { value: 0; Accessible.name: "Minimum slider" }
+                C.Slider { value: 1; Accessible.name: "Maximum slider" }
+                C.Slider { value: 0.5; enabled: false; Accessible.name: "Disabled slider" }
+                C.ProgressBar { value: 0; Accessible.name: "Empty progress" }
+                C.ProgressBar { value: 1; Accessible.name: "Complete progress" }
+                C.RingGauge { value: 0; label: "Empty" }
+                C.RingGauge { value: 1; label: "Full" }
+                C.Segmented { options: ["First", "Second"]; selectedIndex: 0 }
+                C.Segmented { options: ["Disabled", "Selection"]; selectedIndex: 1; enabled: false }
+                C.TextField { text: "Filled text"; Accessible.name: "Filled text field" }
+                C.TextField { placeholderText: "Disabled field"; enabled: false; Accessible.name: "Disabled text field" }
+                C.KeyboardKey { text: "A"; enabled: false }
+                C.CalendarMonth { selectedDay: 15 }
+                C.TodoList { items: [] }
+                C.Icon { name: "missing"; glyph: "?" }
+                C.Spectrum { samples: []; barCount: 7 }
             }
         }
     }

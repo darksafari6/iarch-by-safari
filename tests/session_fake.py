@@ -165,7 +165,7 @@ class FakeSession:
 
     # --- the injected spawner ------------------------------------------
 
-    def spawn(self, command: Sequence[str]) -> Optional[int]:
+    def spawn(self, command: Sequence[str], env=None) -> Optional[int]:
         args = tuple(command)
         self.spawned.append(args)
         if not args or args[0] not in self.binaries:

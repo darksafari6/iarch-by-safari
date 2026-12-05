@@ -287,7 +287,7 @@ class ThePreflight(unittest.TestCase):
                 session_fake.session(binaries=("pgrep", "noctalia"),
                                      running={"noctalia": [111]}) as fake:
             with self.assertRaises(shell_switch.RefusedError) as caught:
-                shell_switch.switch("dynamic", env, run=fake.run, spawn=fake.spawn,
+                shell_switch._switch_locked("dynamic", env, run=fake.run, spawn=fake.spawn,
                                     clock=fake.clock, sleep=fake.sleep)
             self.assertIn("not installed", str(caught.exception))
             self.assertEqual([], fake.spawned)
@@ -298,7 +298,7 @@ class ThePreflight(unittest.TestCase):
         with session_fake.environment() as env, \
                 session_fake.session(running={"noctalia": [111]}) as fake:
             with self.assertRaises(shell_switch.RefusedError) as caught:
-                shell_switch.switch("dynamic", env, run=fake.run, spawn=fake.spawn,
+                shell_switch._switch_locked("dynamic", env, run=fake.run, spawn=fake.spawn,
                                     clock=fake.clock, sleep=fake.sleep)
             self.assertIn("shell.qml", str(caught.exception))
             self.assertIn("installer", str(caught.exception))

@@ -11,7 +11,9 @@ import os
 import re
 import stat
 import tempfile
+import threading
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
 
 from iarch.lib import configstore, session_lock
@@ -19,6 +21,19 @@ from iarch.lib import configstore, session_lock
 ID_PATTERN = re.compile(r'^[0-9a-f]{32}$')
 NAME_PATTERN = re.compile(r'^[a-z][a-z0-9_-]{0,63}$')
 MAX_JOURNAL_BYTES = 4 * 1024 * 1024
+_active = threading.local()
+
+
+@contextmanager
+def _journal_scope(path):
+    """Allow only the lock-owning runner to make nested coordinated mutations."""
+    if getattr(_active, 'path', None) is not None:
+        raise TransactionError('nested theme transactions are not supported')
+    _active.path = path
+    try:
+        yield
+    finally:
+        _active.path = None
 
 
 class TransactionError(RuntimeError):
@@ -41,7 +56,7 @@ def _directory(env):
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     info = directory.lstat()
     if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid()
-            or info.st_mode & 0o077):
+            or stat.S_IMODE(info.st_mode) != 0o700):
         raise TransactionError('transaction directory must be private and owned by the user')
     # Persist the transactions directory entry before relying on any journal.
     _sync_directory(directory.parent)
@@ -124,14 +139,34 @@ def _compensate(path, journal, handlers):
     return journal
 
 
+def assert_finished(env=None):
+    """Refuse mutation while an unfinished or unreadable transaction exists.
+
+    The caller must hold the session lock until its own mutation completes.
+    This read-only check does not create a transactions directory.
+    """
+    directory = configstore.state_dir(env) / 'transactions'
+    if not directory.exists() and not directory.is_symlink():
+        return
+    info = directory.lstat()
+    if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid()
+            or stat.S_IMODE(info.st_mode) != 0o700):
+        raise TransactionError('transaction directory must be private and owned by the user')
+    for existing in directory.glob('*.json'):
+        record = _read(existing)
+        if record['state'] not in ('committed', 'rolled_back'):
+            if existing == getattr(_active, 'path', None):
+                continue
+            raise TransactionError('unfinished theme transaction; recover it first', existing)
+
+
 def execute(steps, handlers, *, env=None):
     """Execute steps, verifying each; on error undo every attempted step in reverse."""
     with session_lock.session_lock(env):
+        if getattr(_active, 'path', None) is not None:
+            raise TransactionError('nested theme transactions are not supported')
         directory = _directory(env)
-        for existing in directory.glob('*.json'):
-            record = _read(existing)
-            if record['state'] not in ('committed', 'rolled_back'):
-                raise TransactionError('unfinished theme transaction; recover it first', existing)
+        assert_finished(env)
         entries = []
         for name, payload in steps:
             if not isinstance(name, str) or not NAME_PATTERN.fullmatch(name) or name not in handlers:
@@ -145,25 +180,38 @@ def execute(steps, handlers, *, env=None):
         path = _path(env, transaction_id)
         journal = {'schema_version': 1, 'id': transaction_id, 'state': 'active', 'steps': entries}
         _write(path, journal)
-        try:
-            for step in entries:
-                step['state'] = 'running'
-                _write(path, journal)
-                handler = handlers[step['name']]
-                handler.do(step['payload'])
-                if not handler.verify(step['payload']):
-                    raise RuntimeError('verification failed: ' + step['name'])
-                step['state'] = 'done'
-                _write(path, journal)
-            journal['state'] = 'committed'
-            _write(path, journal)
-            return journal
-        except Exception as exc:
+        with _journal_scope(path):
             try:
-                _compensate(path, journal, handlers)
-            except Exception as undo_error:
-                raise TransactionError(f'{exc}; recovery incomplete: {undo_error}', path) from exc
-            raise TransactionError(str(exc), path) from exc
+                for step in entries:
+                    step['state'] = 'running'
+                    _write(path, journal)
+                    handler = handlers[step['name']]
+                    handler.do(step['payload'])
+                    if not handler.verify(step['payload']):
+                        raise RuntimeError('verification failed: ' + step['name'])
+                    step['state'] = 'done'
+                    _write(path, journal)
+                journal['state'] = 'committed'
+                _write(path, journal)
+                return journal
+            except Exception as exc:
+                try:
+                    _compensate(path, journal, handlers)
+                except Exception as undo_error:
+                    raise TransactionError(f'{exc}; recovery incomplete: {undo_error}', path) from exc
+                raise TransactionError(str(exc), path) from exc
+
+
+def revert(transaction_id, handlers, *, env=None):
+    """Compensate a committed transaction explicitly, never implicitly on recovery."""
+    with session_lock.session_lock(env):
+        assert_finished(env)
+        path = _path(env, transaction_id)
+        journal = _read(path)
+        if journal['state'] != 'committed':
+            raise TransactionError('only a committed transaction can be rolled back', path)
+        with _journal_scope(path):
+            return _compensate(path, journal, handlers)
 
 
 def recover(transaction_id, handlers, *, env=None):
@@ -173,4 +221,6 @@ def recover(transaction_id, handlers, *, env=None):
         journal = _read(path)
         if journal['state'] in ('committed', 'rolled_back'):
             return journal
-        return _compensate(path, journal, handlers)
+        with _journal_scope(path):
+            assert_finished(env)
+            return _compensate(path, journal, handlers)

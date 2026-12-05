@@ -4,7 +4,9 @@
 // UNTESTED-LIVE: compositor geometry and real service bindings.
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Controls
 import "../runtime" as Runtime
+import "../components" as Components
 
 Item {
     id: root
@@ -18,6 +20,12 @@ Item {
     readonly property var media: services.media || null
     readonly property var stats: services.stats || null
     readonly property var todo: services.todo || null
+    readonly property var timer: services.timer || null
+    readonly property var stopwatch: services.stopwatch || null
+    readonly property var brightness: services.brightness || null
+    readonly property var bluetooth: services.bluetooth || null
+    readonly property var visualizer: services.visualizer || null
+    readonly property var compositor: services.compositor || null
     readonly property string clockLabel: clock && clock.available ? clock.timeText : "Clock unavailable"
     readonly property string batteryLabel: battery && battery.available ? "Battery " + Math.round(battery.percentage * 100) + "%" : "Battery unavailable"
     readonly property string networkLabel: network && network.available ? (network.ssid || "No Wi-Fi connection") : "Network unavailable"
@@ -25,11 +33,17 @@ Item {
     readonly property string mediaLabel: media && media.available ? (media.title || "Untitled track") : "No media player"
     readonly property string cpuLabel: stats && stats.available && stats.cpuPercent >= 0 ? "CPU " + Math.round(stats.cpuPercent) + "%" : "CPU unavailable"
     readonly property string todoLabel: todo && todo.available ? "Tasks " + todo.items.length : "Tasks unavailable"
+    readonly property string timerLabel: timer && timer.available ? "Timer " + Math.ceil(timer.remaining) + " s" : "Timer unavailable"
+    readonly property string stopwatchLabel: stopwatch && stopwatch.available ? "Stopwatch " + Math.floor(stopwatch.elapsed) + " s" : "Stopwatch unavailable"
+    readonly property string brightnessLabel: brightness && brightness.available ? "Brightness " + brightness.percent + "%" : "Brightness unavailable"
+    readonly property string bluetoothLabel: bluetooth && bluetooth.available ? (bluetooth.powered ? "Bluetooth on" : "Bluetooth off") : "Bluetooth unavailable"
+    readonly property string workspaceLabel: compositor && compositor.available ? "Workspaces " + compositor.workspaces.length : "Compositor unavailable"
 
     Text {
         anchors.centerIn: parent
         width: parent.width - 24
         visible: root.surfaceName === "bar"
+        textFormat: Text.PlainText
         text: root.vertical ? root.clockLabel + "\n" + root.batteryLabel :
               "iArch by Safari   " + root.clockLabel + "   " + root.batteryLabel + "   " + root.networkLabel
         horizontalAlignment: Text.AlignHCenter
@@ -38,11 +52,14 @@ Item {
         color: Runtime.Theme.text
         font.family: Runtime.Theme.fontUi
     }
-    Column {
+    ScrollView {
         anchors.fill: parent
         anchors.margins: Runtime.Theme.spacingLarge
-        spacing: Runtime.Theme.spacingMedium
         visible: root.surfaceName !== "bar"
+        contentWidth: availableWidth
+        Column {
+        width: parent.width
+        spacing: Runtime.Theme.spacingMedium
         Text {
             width: parent.width
             text: root.surfaceName === "sidebar-right" ? "System status" :
@@ -52,19 +69,30 @@ Item {
             font.pixelSize: 20
             elide: Text.ElideRight
         }
+        Components.Spectrum {
+            width: parent.width
+            visible: root.surfaceName === "dock"
+            height: visible ? implicitHeight : 0
+            samples: root.visualizer ? root.visualizer.samples : []
+        }
         Repeater {
             model: root.surfaceName === "sidebar-right" ?
-                   [root.batteryLabel, root.networkLabel, root.audioLabel, root.mediaLabel, root.cpuLabel] :
+                   [root.batteryLabel, root.networkLabel, root.audioLabel, root.mediaLabel, root.cpuLabel, root.brightnessLabel, root.bluetoothLabel] :
                    root.surfaceName === "sidebar-left" ?
-                   [root.clock && root.clock.available ? root.clock.dateText : "Date unavailable", root.todoLabel] : []
+                   [root.clock && root.clock.available ? root.clock.dateText : "Date unavailable", root.todoLabel, root.timerLabel, root.stopwatchLabel] :
+                   root.surfaceName === "overview" ? [root.workspaceLabel] :
+                   root.surfaceName === "dock" ? [root.mediaLabel] : []
             Text {
                 required property string modelData
                 width: parent.width
+                textFormat: Text.PlainText
                 text: modelData
                 color: Runtime.Theme.text
                 font.family: Runtime.Theme.fontUi
                 elide: Text.ElideRight
             }
+        }
+        ServiceControls { width: parent.width; surfaceName: root.surfaceName; services: root.services }
         }
     }
 }

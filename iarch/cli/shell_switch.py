@@ -67,13 +67,16 @@ def switch(target_id: str, env: Optional[Mapping[str, str]] = None, *,
            sleep: Optional[Callable[[float], None]] = None, budget: float = BUDGET_SECONDS,
            grace: float = engine_steps.STOP_GRACE_SECONDS,
            dry_run: bool = False) -> Dict[str, Any]:
-    """Serialize shell switches with cooperating theme transactions."""
-    kwargs = dict(run=run, spawn=spawn, clock=clock, sleep=sleep, budget=budget,
-                  grace=grace, dry_run=dry_run)
+    """Switch through the same verified notification handoff as the CLI.
+
+    ``grace`` remains accepted for source compatibility; handoff process control
+    uses its own bounded stop grace. Dry runs do not mutate the session.
+    """
     if dry_run:
-        return _switch_locked(target_id, env, **kwargs)
-    with session_lock.session_lock(env):
-        return _switch_locked(target_id, env, **kwargs)
+        return _switch_locked(target_id, env, run=run, spawn=spawn, clock=clock,
+                              sleep=sleep, budget=budget, grace=grace, dry_run=True)
+    return verified_switch(target_id, env, run=run, spawn=spawn, clock=clock,
+                           sleep=sleep, budget=budget)
 
 
 def _switch_locked(target_id: str, env: Optional[Mapping[str, str]] = None, *,
@@ -208,6 +211,8 @@ def verified_switch(target_id, env=None, *, run=None, spawn=None, clock=None, sl
         return _switch_locked(target_id, env, run=run, spawn=spawn, clock=clock,
                               sleep=sleep, budget=budget, dry_run=True)
     with session_lock.session_lock(env):
+        from iarch.cli import session_guard
+        session_guard.assert_ready(env)
         report = _switch_locked(target_id, env, run=run, spawn=spawn, clock=clock,
                                 sleep=sleep, budget=budget, dry_run=True)
         report['dry_run'] = False
@@ -324,9 +329,21 @@ def rollback(env: Optional[Mapping[str, str]] = None, *,
              clock: Optional[Callable[[], float]] = None,
              sleep: Optional[Callable[[float], None]] = None,
              budget: float = BUDGET_SECONDS) -> Dict[str, Any]:
-    """Serialize manual rollback with other session-changing operations."""
+    """Restore the previous engine through a verified reverse handoff."""
     with session_lock.session_lock(env):
-        return _rollback_locked(env, run=run, spawn=spawn, clock=clock, sleep=sleep, budget=budget)
+        from iarch.cli import session_guard
+        session_guard.assert_ready(env)
+        snapshot = engine_state.switch_record(env)
+        if not snapshot or snapshot.get('schema_version') not in (1, 2):
+            raise SwitchError(f'no switch to roll back: {engines.switch_record_path(env)}')
+        if snapshot.get('schema_version') == 2 and snapshot.get('phase') != 'VERIFIED':
+            raise SwitchError('handoff is not in VERIFIED state; use recover')
+        previous = snapshot.get('previous_engine')
+        if engines.engine(previous) is None:
+            raise SwitchError(f'the snapshot names an engine this build does not know: {previous!r}')
+        report = verified_switch(previous, env, run=run, spawn=spawn, clock=clock, sleep=sleep, budget=budget)
+        report['verdict'] = 'rolled-back'
+        return report
 
 
 def _rollback_locked(env: Optional[Mapping[str, str]] = None, *,

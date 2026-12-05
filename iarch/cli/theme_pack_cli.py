@@ -34,6 +34,8 @@ def main(argv=None):
     p.add_argument('id')
     p.add_argument('--no-transition', action='store_true')
     sub.add_parser('rollback')
+    p = sub.add_parser('recover', help='undo an interrupted Dynamic apply by journal id')
+    p.add_argument('transaction_id')
     p = sub.add_parser('validate')
     p.add_argument('path')
     p = sub.add_parser('export')
@@ -64,7 +66,13 @@ def main(argv=None):
                                             no_transition=args.no_transition)
             print(json.dumps(report, indent=2))
         elif args.command == 'rollback':
-            print(json.dumps(theme_pack_apply.rollback(), indent=2))
+            if theme_records.read_selection()['engine'] == 'classic':
+                from iarch.cli import theme_classic_transaction
+                print(json.dumps(theme_classic_transaction.rollback(), indent=2))
+            else:
+                print(json.dumps(theme_pack_apply.rollback(), indent=2))
+        elif args.command == 'recover':
+            print(json.dumps(theme_pack_apply.recover(args.transaction_id), indent=2))
         elif args.command == 'validate':
             path = Path(args.path)
             if path.is_dir():

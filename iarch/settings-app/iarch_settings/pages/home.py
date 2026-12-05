@@ -230,6 +230,21 @@ def build(context: Context) -> PagePlan:
     """The Home page, as data."""
     spec = registry_page(PAGE_ID)
 
+    welcome = Group(
+        "Welcome — choose your theme engine",
+        Row("switch", "Allow experimental Dynamic themes",
+            action="themes.set_dynamic_engine_enabled", source="themes.dynamic_engine_enabled",
+            icon="preferences-desktop-appearance-symbolic",
+            subtitle="Optional: the current shell stays running and readiness checks still apply",
+            keywords=("welcome", "dynamic", "theme", "experimental", "opt in")),
+        Row("button", "Finish welcome tour", action="themes.complete_welcome",
+            visible_when="themes.welcome_pending", icon="object-select-symbolic",
+            subtitle="Keep Classic or opt in above; you can change this later on Appearance",
+            keywords=("welcome", "tour", "finish")),
+        description="Classic is the default. Choose an installed theme on Appearance after opting in.",
+        style_classes=("iarch-glass-card",),
+    )
+
     machine = Group(
         "This machine",
         Row("state", "Computer", icon="computer-symbolic", source="home.hostname",
@@ -329,7 +344,7 @@ def build(context: Context) -> PagePlan:
     )
 
     return PagePlan(
-        PAGE_ID, spec.label, machine, look, modes, session,
+        PAGE_ID, spec.label, welcome, machine, look, modes, session,
         description=spec.description, icon=spec.icon, keywords=spec.keywords,
         styles=("iarch-glass-card",),
         banners=(

@@ -17,12 +17,18 @@ Item {
         else delay.restart()
     }
     onShownChanged: schedule()
+    onIndexChanged: schedule()
+    onStepMsChanged: schedule()
     Component.onCompleted: schedule()
+    Connections {
+        target: Runtime.Theme
+        function onAnimationsEnabledChanged() { if (!Runtime.Theme.animationsEnabled) root.schedule() }
+    }
     Timer { id: delay; interval: Math.max(1, Math.min(10000, root.index * root.stepMs)); onTriggered: root.revealed = root.shown }
     Item {
         id: contentItem
         anchors.fill: parent
         opacity: root.revealed ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Runtime.Theme.animationsEnabled ? Runtime.Theme.durationFast : 0 } }
+        Behavior on opacity { NumberAnimation { duration: Runtime.Theme.animationsEnabled ? Runtime.Theme.durationFast : 0; easing.type: Runtime.Theme.easing } }
     }
 }

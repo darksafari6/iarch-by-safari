@@ -92,9 +92,11 @@ store; valid, missing, unreadable and symlinked files are not reset. The backup
 retains its original permissions and may contain personal data. For example:
 `printf '%s' '{"action":"recover"}' | python3 iarch/cli/shell_store_cli.py todo`.
 The response includes the backup path. Recovery is never automatic. Timers use
-wall-clock deadlines, so a clock adjustment changes their displayed time. Their
-The placeholder left sidebar activates todo and displays a task count; timer
-and stopwatch remain inactive until a consumer opts in.
+wall-clock deadlines, so a clock adjustment changes their displayed time. The
+placeholder left sidebar activates todo, timer and stopwatch while visible and
+displays their status. A refresh requested during an operation is queued; a
+store timeout reports uncertainty because a write may already have completed.
+Live process and persistence behavior remain UNTESTED-LIVE.
 
 `Notifications.qml` is an opt-in experimental notification-server adapter,
 not a replacement for the running Classic server. It persists non-transient
@@ -214,3 +216,25 @@ This is a point-in-time observation, not a lease or handoff mechanism; ownership
 may change later. Upstream server registration can retry after another server
 exits, so this does **not** make it safe to run the adapter alongside Classic.
 The guard and developer-only opt-in remain. UNTESTED-LIVE.
+
+### Core preview controls
+
+The minimal pure-QML status view now exposes user-initiated output mute/volume,
+media playback, a five-minute timer preset and start/pause, stopwatch
+start/pause/reset, and todo add/toggle. Disabled or busy adapters disable their
+controls; media buttons also respect player capabilities. State-changing calls
+are requests, not acknowledgements. Todo text stays in the entry field so a
+failed request does not silently lose it. The panes scroll to expose controls
+in small windows. They are a core preview, not the finished surfaces specified
+in later parts. All device controls, focus behavior and persistence remain
+**UNTESTED-LIVE**.
+
+`iarch-doctor shell` reports the number of owners of the well-known notification
+bus name as zero, one or unknown. This is not a count of other running daemons;
+the separate competing-process probe reports those where detectable.
+
+The preview's right sidebar also offers explicitly requested Bluetooth power and
+brightness controls. Buttons wrap in narrow panels; brightness is applied on
+slider release (or a keyboard movement) and the adapter bounds read/write
+helpers to ten seconds. A timed-out write can still have taken effect. These
+controls and helper lifecycles remain UNTESTED-LIVE.

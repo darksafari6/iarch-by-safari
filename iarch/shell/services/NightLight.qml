@@ -13,6 +13,7 @@ QtObject {
     property int temperature: 6500
     property string error: ""
     property bool busy: false
+    property int requestId: 0
     property bool refreshPending: false
     signal completed(bool success)
     function request(action, value) {
@@ -21,6 +22,7 @@ QtObject {
         let args = ["python3", helper, action]
         if (action === "set") args.push(String(value))
         process.command = args
+        requestId += 1
         busy = true
         requestTimeout.restart()
         process.running = true
@@ -54,8 +56,12 @@ QtObject {
         stdout: StdioCollector { id: output }
         stderr: StdioCollector { id: errors }
         onRunningChanged: if (!running && root.busy) {
-            root.requestTimeout.stop(); root.busy = false; root.available = false
-            root.error = "Night-light helper unavailable"; root.completed(false); root.resumeRefresh()
+            let request = root.requestId
+            Qt.callLater(function() {
+                if (process.running || !root.busy || root.requestId !== request) return
+                root.requestTimeout.stop(); root.busy = false; root.available = false
+                root.error = "Night-light helper unavailable"; root.completed(false); root.resumeRefresh()
+            })
         }
         onExited: function(exitCode, exitStatus) {
             if (!root.busy) return

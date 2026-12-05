@@ -11,7 +11,7 @@ the default. Do not remove the guard based on this report.
 | Components and gallery | Partial | `components/`, `Gallery.qml`, `GalleryShell.qml`, `scripts/iarch-shell.sh gallery`; `tests/test_shell_components.py` and icon/font tests. All types are present but not all variants, accessibility/state behavior and installed gallery operation are verified. |
 | Theme runtime | Partial | `runtime/Theme.qml`, `ThemeRuntime.qml`, `projection.js`, `registry.js`, `iarch/cli/shell_projection.py`; invalid projections are rejected, but shape, easing, surface motion, variant and sound metadata are now projected; fade/wipe/none transition overlays are implemented but not live-verified. Colour interpolation, startup and IPC are UNTESTED-LIVE. |
 | Motion | Partial | Eleven helpers including `ChamferReveal.qml` and `docs/SHELL-MOTION.md`; reduced-motion, masking and live behavior remain unverified. |
-| Fonts and icons | Partial | Four font files with OFL notices under `assets/fonts`, local SVGs with ISC/MIT notices under `assets/icons/shell`, generated notices and hash tests. Installed placement, fallback rendering and installer integration remain unverified or absent. |
+| Fonts and icons | Done (UNTESTED-LIVE) | Four OFL font files under `assets/fonts`, local SVGs with ISC/MIT notices under `assets/icons/shell`, Theme FontLoaders with bundled/system fallback, generated notices and hash/license/path tests. Live loading and rendering are unverified; installer copying belongs to Part 7. |
 | Quality/performance | Partial | `runtime/quality.js`, battery/game-mode inputs, `iarch-shell perf`; CPU/RSS and an opt-in Qt animation-frame interval are sampled; actual idle budgets and GPU rendering have not been measured. |
 | Doctor/docs | Partial | `iarch-doctor shell` prerequisite checks, `docs/SHELL-SERVICES.md`, `docs/COMPONENTS.md`, `docs/SHELL-MOTION.md`, `docs/UNVERIFIED.md` ENG-07–ENG-21. Additional diagnostics and a final report are still required. |
 | Tests and gates | Partial | Latest full Python suite: 2,434 tests passed, 8 skipped; 49 documents validated against 35 schemas. Component creation, theme swap and fake-I/O adapter/core harnesses also passed in a software-only Qt probe with synthetic GL/EGL/D-Bus stubs (not real graphics, D-Bus or Quickshell tests). Quickshell/compositor integration remains untested. All repository gates must be rerun after completing the part. |
@@ -114,3 +114,142 @@ The experimental PipeWire adapter exposes bounded microphone volume and mute
 requests and rejects input and stream changes when PipeWire is not ready. The
 QML mock harness checks those paths using synthetic graphics and bus libraries;
 actual PipeWire behavior remains UNTESTED-LIVE.
+
+### Service-demand and process lifecycle work
+
+The shell core now connects the overview, dock and right-sidebar status views to
+the compositor, media, spectrum, brightness and Bluetooth adapters, and starts
+or stops their demand-driven work with the corresponding visible surface. The
+stats and network subprocesses have bounded 15-second requests, and the theme
+bridge has a bounded 10-second validation request. Late responses after a timeout
+are rejected. Failed-start handling is deferred so normal process exit ordering
+does not falsely fail a theme request, emit a duplicate sound result or remove an
+extra notification from the history queue. See `tests/qml/CoreHarness.qml`,
+`AdapterHarness.qml`, and `CompletionHarness.qml`; these are fake-I/O tests, not
+real Quickshell tests. The latest qmllint run also checked the changed adapters
+and core against the repository's mock Quickshell types. Native offscreen tests
+remain skipped in this environment because system graphics libraries are missing.
+
+**UNTESTED-LIVE:** open and close the dock, overview and right sidebar in a
+completed disposable session; check `cava` and brightness polling begin only for
+visible consumers, stop after closing them, and the media adapter remains active
+when either of its consumers remains open. Force a stalled stats/network helper
+and an invalid theme, confirm bounded failure with no late state mutation, then
+send two notifications and one sound and verify exactly one history write and
+completion per event. The current readiness guard remains in place.
+
+Verification for this batch: `python -m unittest discover -s tests -p
+"test_*.py"` passed 2,540 tests with 9 skipped; shell syntax and shellcheck,
+the six shell suites, and workflow generator, schema, contrast, TOML, keybind,
+legacy and gitlink gates passed. `pyside6-qmllint -W 0 -I tests/qml/stubs`
+passed for the changed shell core and adapters. The mock-QML offscreen harnesses
+were skipped because the native GL/EGL/D-Bus libraries are absent.
+
+### Further lifecycle, demand and gallery work
+
+Local store, screenshot, recorder, input and night-light process adapters now
+handle a normal `running=false` notification before `exited` without reporting a
+spurious failure. Failed-start callbacks are deferred and scoped to the current
+request; local-store requests now have a 15-second timeout, and recorder startup
+timeout emits one failure while late exits are ignored. The left sidebar now
+activates the timer and stopwatch only while visible and shows their status.
+The isolated gallery starts with the reference projection and displays helper
+startup errors. Synthetic QML harnesses were extended for these paths, but their
+runtime tests skipped here because native Qt dependencies are absent; qmllint
+passed for the changed components against mock Quickshell types. Real process
+ordering, rendering, and service behavior remain **UNTESTED-LIVE**. In a
+completed disposable session, open and close the left sidebar, verify its timers
+stop polling when hidden, test helper startup failures and successful capture
+and recording completion, and open the gallery without a selected pack.
+
+The current shell is still a guarded skeleton with placeholder surfaces; the
+full-state gallery, service interactions, accessibility and measured performance
+are not complete. The progress checklist intentionally remains unchecked; neither
+a Part 2 completion nor a version bump is asserted.
+
+### Gallery states, accessible selection and safe labels
+
+The gallery now shows disabled, selected, empty and boundary examples and
+provides keyboard inspection instructions. Segmented controls expose selected
+radio-button state and a visible focus border. Several controls distinguish
+unavailable state with opacity. User-supplied labels in components and the
+placeholder status view are rendered as plain text. A pending stagger reveal
+responds immediately when animations are disabled; transition easing follows
+the theme. A store reactivation during an in-flight request queues a read and
+local-store responses are size bounded. See `tests/test_shell_components.py`
+and the synthetic `tests/qml/CompletionHarness.qml`; native Qt harness tests
+remain skipped here. Gallery appearance, real screen-reader interaction, and
+actual session behavior are **UNTESTED-LIVE**. The gallery still does not claim
+every state or full surface implementations.
+
+Latest verification: `python -m unittest discover -s tests -p 'test_*.py'`
+ran 2,543 tests successfully with 9 skipped; changed QML files also passed
+`pyside6-qmllint -W 0 -I tests/qml/stubs`. QML colour, notices, naming and
+branding checks passed. Offscreen Qt tests were among the skips; they are not
+claimed as passed. The previous batch ran shellcheck, six shell suites and
+generator checks; no shell scripts or generators changed in this batch.
+
+### Notification and startup lifecycles; visibility races
+
+Notification ownership and history reads, and history writes, now have bounded
+15-second requests. Failed-start detection is deferred, late results after a
+timeout are ignored, and history response size is bounded. A timed-out write is
+not retried automatically because it may already have succeeded. The selected
+theme startup reader has a ten-second timeout and rejects oversized responses;
+the theme bridge refuses a second prepare while a previous request is pending.
+The visualizer ignores frames while hidden and queues a restart after a rapid
+hide/show once the stopped process exits. Fake-I/O test cases were added in
+`tests/qml/{AdapterHarness,CompletionHarness}.qml`; these cases are skipped
+here because native Qt libraries are unavailable. Real Quickshell process signal
+ordering, notification ownership, and cava shutdown are **UNTESTED-LIVE**.
+
+Latest checks: `python -m unittest discover -s tests -p 'test_*.py'` ran 2,543
+tests successfully, 8 skipped. `pyside6-qmllint -W 0 -I tests/qml/stubs` passed
+on the changed adapters and fake harnesses. The workflow's Bash syntax,
+shellcheck, shell suites, generator/branding/naming/colour checks, schema gate
+(49 documents, 35 schemas), contrast, TOML, keybind, legacy and gitlink gates
+passed. The clean-checkout gate is not applicable before committing changes.
+
+The remaining unchecked items are implementation work, not only live checks:
+placeholder session surfaces, incomplete gallery states and service interactions,
+missing actual blur/shadow quality effects, and integration/readiness work. The
+readiness guard remains in place; this is not a Part 2 completion report.
+
+### Preview interaction, shadow and owner diagnostics
+
+The core preview now includes pure-QML output volume/mute, media controls,
+timer and stopwatch requests, and todo add/toggle controls, with capability and
+busy-state checks and scrolling for small panels. `Surface.qml` applies a
+quality-gated theme-coloured shadow; this is not compositor background blur.
+Doctor reports the well-known notification bus owner count separately from its
+competing-process probe. `tests/qml/ServiceControlsHarness.qml` adds a fake
+user-activation test; the offscreen runtime test skips without native Qt
+libraries. All interactions, accessibility, shadow appearance and performance
+remain **UNTESTED-LIVE**. Verify in a disposable preview by opening both sidebars,
+checking disabled states without services, exercising each control, and observing
+that no device change occurs merely from loading the view.
+
+Latest verification: 2,547 Python tests run, 9 skipped; changed QML passed
+`pyside6-qmllint -W 0 -I tests/qml/stubs`. Workflow shell syntax, shellcheck,
+shell tests, generators, schemas, contrast, TOML, keybind, legacy and gitlink
+gates passed. The full Part 2 checklist is not yet complete: the session shell
+is still guarded, some service interactions and gallery states remain missing,
+and compositor blur and measured performance remain unfinished or unverified.
+
+### Brightness and Bluetooth preview controls
+
+The preview adds Bluetooth power and brightness requests, and wraps controls in
+narrow panels. Brightness helper reads and writes now have ten-second timeouts,
+deferred failed-start handling, and reject late exits after timeout. Timeouts
+report that a write might still have taken effect. The fake completion harness
+includes normal-exit ordering and late-timeout coverage; it was skipped here
+because the native Qt runtime is missing. `pyside6-qmllint -W 0 -I
+ tests/qml/stubs` passed on the changed QML. The full Python suite ran 2,547
+tests with 9 skipped; workflow syntax, shellcheck, shell suites, generators,
+schemas, contrast, TOML, keybind, legacy and gitlink gates passed.
+
+**UNTESTED-LIVE:** with a disposable preview, exercise brightness with mouse
+and keyboard, toggle Bluetooth, test absent or stalled brightnessctl, and check
+control wrapping at narrow widths. A timeout does not confirm a device change.
+The session shell remains guarded; the remaining unchecked implementation and
+live verification items above still preclude a Part 2 completion claim.

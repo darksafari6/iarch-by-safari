@@ -5,13 +5,14 @@ import "../runtime" as Runtime
 
 Button {
     id: root
+    opacity: enabled ? 1 : 0.55
     implicitWidth: Math.max(96, label.implicitWidth + 32)
     implicitHeight: 40
     focusPolicy: Qt.StrongFocus
     Accessible.name: text
     contentItem: Text {
         id: label
-        text: root.text
+        textFormat: Text.PlainText; text: root.text
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         color: root.enabled ? Runtime.Theme.text : Runtime.Theme.outline

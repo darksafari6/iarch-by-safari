@@ -19,6 +19,6 @@ ListView {
         text: String(modelData.text || "")
         checked: modelData.done === true
         onToggled: root.toggled(String(modelData.id || ""), checked)
-        contentItem: Text { text: check.text; color: Runtime.Theme.text; font.family: Runtime.Theme.fontUi; leftPadding: check.indicator.width + 8; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight }
+        contentItem: Text { textFormat: Text.PlainText; text: check.text; color: Runtime.Theme.text; font.family: Runtime.Theme.fontUi; leftPadding: check.indicator.width + 8; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight }
     }
 }

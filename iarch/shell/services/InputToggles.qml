@@ -10,6 +10,7 @@ QtObject {
     property string helper: ""
     property bool available: false
     property bool busy: false
+    property int requestId: 0
     property bool refreshPending: false
     property string error: ""
     property var pointers: []
@@ -19,6 +20,7 @@ QtObject {
         if (!active || !helper || busy) return false
         operation = args[0]
         process.command = ["python3", helper].concat(args)
+        requestId += 1
         busy = true
         requestTimeout.restart()
         process.running = true
@@ -61,8 +63,12 @@ QtObject {
         stdout: StdioCollector { id: output }
         stderr: StdioCollector { id: errors }
         onRunningChanged: if (!running && root.busy) {
-            root.requestTimeout.stop(); root.busy = false; root.available = false
-            root.error = "Input helper unavailable"; root.completed(false, false); root.resumeRefresh()
+            let request = root.requestId
+            Qt.callLater(function() {
+                if (process.running || !root.busy || root.requestId !== request) return
+                root.requestTimeout.stop(); root.busy = false; root.available = false
+                root.error = "Input helper unavailable"; root.completed(false, false); root.resumeRefresh()
+            })
         }
         onExited: function(exitCode, exitStatus) {
             if (!root.busy) return

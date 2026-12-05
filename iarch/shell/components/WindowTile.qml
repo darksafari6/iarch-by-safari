@@ -5,6 +5,7 @@ import "../runtime" as Runtime
 
 Button {
     id: root
+    opacity: enabled ? 1 : 0.55
     property string iconText: ""
     implicitWidth: 220
     implicitHeight: 100

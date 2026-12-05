@@ -25,3 +25,12 @@ The Icon component accepts only names in its local allowlist, tints the bundled
 SVGs with a Qt Quick effect and falls back to a caller-supplied glyph if an asset
 is missing. The icon license and provenance are included in the notices. The
 relative asset paths and effect rendering still require live installation testing.
+
+The gallery includes disabled controls, slider and progress boundaries, both
+selected and unselected toggles, populated and empty task lists, calendar
+selection, and icon fallback. Other pointer and focus states are interactive:
+use Tab, Shift+Tab, Space and the pointer to inspect them; the menu and dialog
+open on demand. Segmented options expose their selected state as accessible
+radio buttons and show keyboard focus. User-provided labels use plain text rather
+than rich-text interpretation. This is not yet proof of every component state,
+screen-reader behavior or live rendering; those remain UNTESTED-LIVE.

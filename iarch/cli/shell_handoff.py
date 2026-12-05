@@ -68,7 +68,21 @@ class ProcessControl:
         missing = shell_switch._preflight(record, self.env)
         if missing:
             raise RuntimeError(f'{record.name} cannot start: {missing}')
-        return engine_steps.start(record, spawn=self.spawn)['started']
+        spawn = self.spawn
+        if spawn is None and name == theme_engine.ENGINE_DYNAMIC:
+            # The session entry needs both its repository helpers and the
+            # notification service. Set these only for the verified handoff,
+            # never globally or for isolated previews.
+            import os
+            from pathlib import Path
+            from iarch.lib import processes
+            child_env = dict(os.environ)
+            if self.env is not None:
+                child_env.update(self.env)
+            child_env['IARCH_SHELL_ROOT'] = str(Path(__file__).resolve().parents[2])
+            child_env['IARCH_ENABLE_NOTIFICATIONS'] = '1'
+            spawn = lambda command: processes.spawn(command, env=child_env)
+        return engine_steps.start(record, spawn=spawn)['started']
 
 
 def _write(env, state, phase):
@@ -135,6 +149,12 @@ def handoff(old, new, *, env=None, probe=None, control=None, clock=None, sleep=N
     if old == new or not theme_engine.engine(old) or not theme_engine.engine(new):
         raise ValueError('handoff needs two distinct known engines')
     with session_lock.session_lock(env):
+        # The direct programmatic entry point must not bypass transaction checks.
+        from iarch.lib import theme_transaction
+        try:
+            theme_transaction.assert_finished(env)
+        except theme_transaction.TransactionError as exc:
+            raise HandoffError(f'{exc}; inspect the theme transaction journal', {}) from exc
         journal = theme_engine.switch_record_path(env)
         prior = engine_state.switch_record(env)
         if journal.is_symlink() or (journal.exists() and prior is None):

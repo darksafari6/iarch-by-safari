@@ -90,6 +90,28 @@ def dynamic_engine_enabled(env: Optional[Mapping[str, str]] = None) -> bool:
             and payload['dynamic_engine_enabled'] is True)
 
 
+def set_dynamic_engine_enabled(enabled: bool, env: Optional[Mapping[str, str]] = None) -> Path:
+    """Save explicit opt-in without starting or switching a shell.
+
+    The unfinished-shell guard remains independent of this preference. Changes
+    serialize with theme and handoff operations, and refuse pending recovery.
+    """
+    if type(enabled) is not bool:
+        raise ValueError('dynamic engine opt-in must be a boolean')
+    from iarch.cli import session_guard
+    from iarch.lib import session_lock
+    with session_lock.session_lock(env):
+        session_guard.assert_ready(env)
+        path = configstore.config_dir(env) / 'dynamic-engine.json'
+        if path.is_symlink() or (path.exists() and (not path.is_file() or path.stat().st_nlink != 1)):
+            raise ValueError('unsafe dynamic engine preference file')
+        if path.exists():
+            configstore.backup_of(path, env)
+        configstore.atomic_write(path, json.dumps({'dynamic_engine_enabled': enabled}) + '\n',
+                                 validate_json=True, durable=True)
+        return path
+
+
 def write_engine_record(engine_id: str, previous: Optional[str],
                         when: Optional[str] = None,
                         env: Optional[Mapping[str, str]] = None) -> Path:

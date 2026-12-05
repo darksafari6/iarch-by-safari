@@ -23,7 +23,13 @@ QtObject {
         id: process
         stdout: StdioCollector { id: output }
         stderr: StdioCollector { id: errors }
-        onRunningChanged: if (!running && root.busy) { root.busy = false; root.error = "Sound helper unavailable"; root.finished(false) }
+        // Quickshell may report running=false before exited; defer the failed-to-
+        // start check so a normal exit emits exactly one completion signal.
+        onRunningChanged: if (!running && root.busy) Qt.callLater(function() {
+            if (!process.running && root.busy) {
+                root.busy = false; root.error = "Sound helper unavailable"; root.finished(false)
+            }
+        })
         onExited: function(exitCode, exitStatus) {
             root.busy = false
             if (exitCode !== 0 || exitStatus !== 0) { root.error = errors.text.slice(0, 500); root.finished(false); return }

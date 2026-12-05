@@ -10,20 +10,27 @@ ShellRoot {
     id: root
     property string repository: String(Quickshell.env("IARCH_SHELL_ROOT") || "")
     property string helper: repository + "/iarch/cli/shell_projection.py"
+    property bool listing: repository !== ""
+    property bool loading: repository !== ""
+    property int loadSequence: 0
     property var registry: Runtime.SurfaceRegistry { id: registry }
     property var runtime: Runtime.ThemeRuntime { id: themeRuntime; surfaceRegistry: registry }
     property var gallery: Gallery {
         id: gallery
         transitionRuntime: themeRuntime
+        themes: ["dynamic-reference"]
+        error: root.repository === "" ? "Shell repository path is unavailable." : ""
         visible: true
         onClosing: Qt.quit()
         onThemeRequested: function(themeId) {
-            if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(themeId) || projection.running) {
+            if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(themeId) || root.loading || projection.running) {
                 error = "Theme request is invalid or another request is running."
                 return
             }
             error = ""
             projection.command = ["python3", root.helper, themeId === "dynamic-reference" ? "--reference-preview" : themeId]
+            root.loadSequence += 1
+            root.loading = true
             projection.running = true
         }
     }
@@ -33,7 +40,13 @@ ShellRoot {
         running: root.repository !== ""
         stdout: StdioCollector { id: listOutput }
         stderr: StdioCollector { id: listError }
+        onRunningChanged: if (!running && root.listing) Qt.callLater(function() {
+            if (!listProcess.running && root.listing) {
+                root.listing = false; gallery.error = "Unable to start theme catalogue helper."
+            }
+        })
         onExited: function(exitCode, exitStatus) {
+            root.listing = false
             if (exitCode !== 0 || exitStatus !== 0) {
                 gallery.error = "Unable to list installed themes: " + listError.text.slice(0, 500)
                 return
@@ -47,9 +60,23 @@ ShellRoot {
     }
     property var projectionProcess: Process {
         id: projection
+        // Load the bundled reference only in this isolated gallery; it is not
+        // selectable by the session theme apply command.
+        command: ["python3", root.helper, "--reference-preview"]
+        running: root.repository !== ""
         stdout: StdioCollector { id: projectionOutput }
         stderr: StdioCollector { id: projectionError }
+        onRunningChanged: if (!running && root.loading) {
+            let sequence = root.loadSequence
+            Qt.callLater(function() {
+                if (!projection.running && root.loading && root.loadSequence === sequence) {
+                    root.loading = false; gallery.error = "Unable to start theme projection helper."
+                }
+            })
+        }
         onExited: function(exitCode, exitStatus) {
+            if (!root.loading) return
+            root.loading = false
             if (exitCode !== 0 || exitStatus !== 0) {
                 gallery.error = "Theme rejected: " + projectionError.text.slice(0, 500)
                 return

@@ -879,7 +879,7 @@ error() {
 #
 # STEP_TOTAL is a literal, and tests/test_installer_wizard.py counts the
 # step_begin calls in this file and refuses to let the two disagree.
-STEP_TOTAL=26
+STEP_TOTAL=27
 STEP_NUMBER=0
 STEP_TITLE=''
 STEP_VERDICT='ok'
@@ -2183,6 +2183,27 @@ prompt_reboot() {
     done
 }
 
+install_dynamic_shell() {
+    # Arch extra carries quickshell 0.3.2 (checked 2026-11-09). This optional
+    # step never enables or starts the unfinished engine, and never replaces a
+    # user-owned configuration. A package failure must not break Classic.
+    if ! packages_install "experimental shell toolkit" quickshell python-jsonschema python-pillow; then
+        step_fail "the experimental shell toolkit could not be installed; Classic remains available"
+        return 1
+    fi
+    local target="$ACTUAL_USER_HOME/.config/quickshell/iarch"
+    local existed=0
+    if [ -e "$target" ] || [ -L "$target" ]; then existed=1; fi
+    if ! sudo -u "$ACTUAL_USER" env HOME="$ACTUAL_USER_HOME" \
+        XDG_CONFIG_HOME="$ACTUAL_USER_HOME/.config" python3 "$REPO_DIR/iarch/cli/shell_setup.py"; then
+        step_fail "the experimental shell configuration was not linked; existing files were kept"
+        return 1
+    fi
+    if [ "$existed" -eq 0 ]; then record_installed_file "$target" || return 1; fi
+    step_note "experimental shell installed but not enabled or started"
+}
+
+
 # --- Main Installation Flow ---
 #
 # One numbered pass, in the order the machine needs it: repositories before
@@ -2224,6 +2245,7 @@ run_step   "Saved session theme"          render_session_theme
 run_step   "Nvidia startup flags"        update_hypr_startup_config
 run_step   "File permissions"            set_permissions
 run_step   "Dolby PipeWire profile"      apply_dolby_pipewire_profile
+run_step   "Experimental shell"          install_dynamic_shell
 run_step   "Session commands on PATH"    install_repo_commands
 run_step   "Session PATH"                install_session_path
 run_step   "Menu entry"                  install_menu_entry

@@ -20,7 +20,7 @@ Rectangle {
         SequentialAnimation on x {
             running: root.active && Runtime.Theme.animationsEnabled && root.visible
             loops: Animation.Infinite
-            NumberAnimation { from: -sheen.width; to: root.width; duration: Runtime.Theme.durationNormal * 5; easing.type: Easing.Linear }
+            NumberAnimation { from: -sheen.width; to: root.width; duration: Runtime.Theme.durationNormal * 5; easing.type: Runtime.Theme.easing }
             PauseAnimation { duration: Runtime.Theme.durationFast * 2 }
         }
     }

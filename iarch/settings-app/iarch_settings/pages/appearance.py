@@ -277,7 +277,12 @@ def build(context: Context) -> PagePlan:
     spec = registry_page(PAGE_ID)
 
     colour = Group(
-        "Colour",
+        "Classic themes",
+        Row("combo", "Session theme", action="themes.apply_session_theme",
+            choices_source="themes.session_theme_choices", value="select",
+            icon="preferences-desktop-appearance-symbolic",
+            subtitle="Installed Classic and Dynamic packs; switching uses the guarded theme transaction",
+            keywords=("theme", "classic", "dynamic", "session")),
         Row("flow", "Colour preset", setting="theme.colour_preset",
             tiles_source="appearance.preset_tiles", icon="view-grid-symbolic",
             subtitle="Every palette in data/design/presets, each one already through "
@@ -296,6 +301,20 @@ def build(context: Context) -> PagePlan:
         description="The preset decides every colour in the session; the mode decides "
                     "which of its two palettes is drawn.",
         style_classes=("iarch-glass-card",),
+    )
+
+    engines = Group(
+        "Dynamic themes",
+        Row("switch", "Allow experimental Dynamic themes",
+            action="themes.set_dynamic_engine_enabled", source="themes.dynamic_engine_enabled",
+            icon="preferences-desktop-appearance-symbolic",
+            subtitle="Opt in only; this does not start a shell or bypass its readiness check",
+            keywords=("dynamic", "experimental", "theme", "engine", "opt in")),
+        Row("state", "Dynamic catalogue", source="themes.dynamic_catalogue_text",
+            icon="view-grid-symbolic",
+            subtitle="Planned themes are not yet installable; imported packs are shown separately",
+            keywords=("dynamic", "theme", "catalogue", "import")),
+        description="Classic remains the default. Dynamic is unavailable until its shell passes readiness checks.",
     )
 
     glass = Group(
@@ -387,7 +406,7 @@ def build(context: Context) -> PagePlan:
     ))
 
     return PagePlan(
-        PAGE_ID, spec.label, colour, glass, wallpaper, *shell_groups,
+        PAGE_ID, spec.label, colour, engines, glass, wallpaper, *shell_groups,
         description=spec.description, icon=spec.icon, keywords=spec.keywords,
         styles=("iarch-glass-card", "iarch-glass-preview"),
         banners=(

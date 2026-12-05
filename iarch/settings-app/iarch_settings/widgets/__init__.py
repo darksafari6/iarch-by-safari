@@ -257,6 +257,11 @@ class Renderer:
             found = self.context.value(setting)
             if found is not None:
                 return found
+        source = str(getattr(row, "source", "") or "").strip()
+        if source:
+            found = self.maybe(source)
+            if found is not None:
+                return found
         return getattr(row, "value", None)
 
     def choices_of(self, row: Any) -> List[Tuple[Any, str]]:
@@ -382,7 +387,10 @@ class Renderer:
                 return False
             store.set(setting, value)
         elif action:
-            self.call(action, value)
+            result = self.call(action, value)
+            if getattr(result, 'verdict', None) in ('failed', 'unverified'):
+                self.say(getattr(result, 'reason', '') or f'{row.title} could not be changed')
+                return False
         else:
             raise RendererError(
                 f"{row.title} has neither a setting nor an action, so there is nowhere to "
@@ -422,7 +430,10 @@ class Renderer:
                 return False
             return self.open_uri(str(uri))
         if action:
-            self.call(action)
+            result = self.call(action)
+            if getattr(result, 'verdict', None) in ('failed', 'unverified'):
+                self.say(getattr(result, 'reason', '') or f'{row.title} could not be completed')
+                return False
             return True
         self.say(f"{row.title} does nothing: it has no action and no address")
         return False
@@ -587,6 +598,14 @@ class Renderer:
         widget = Adw.SwitchRow()
         self._labelled(widget, row)
         widget.set_active(bool(self.value_of(row)))
+        def changed(control: Any, _property: Any) -> None:
+            if not self.write(row, bool(control.get_active())):
+                control.handler_block(handler)
+                try:
+                    control.set_active(bool(self.value_of(row)))
+                finally:
+                    control.handler_unblock(handler)
+        handler = widget.connect('notify::active', changed)
         return widget
 
     def _combo_row(self, row: Any) -> Any:
@@ -604,6 +623,19 @@ class Renderer:
             if value == current:
                 widget.set_selected(index)
                 break
+        # The prompt option has no side effect; selecting a real item delegates
+        # to the same action path as all other value controls.
+        if getattr(row, 'action', None) == 'themes.apply_session_theme':
+            def changed(control: Any, _property: Any) -> None:
+                index = control.get_selected()
+                if 0 < index < len(choices):
+                    self.write(row, choices[index][0])
+                    control.handler_block(handler)
+                    try:
+                        control.set_selected(0)
+                    finally:
+                        control.handler_unblock(handler)
+            handler = widget.connect('notify::selected', changed)
         return widget
 
     def _spin_row(self, row: Any) -> Any:
@@ -649,6 +681,12 @@ class Renderer:
         self.ensure()
         widget = Adw.ButtonRow()
         self._labelled(widget, row)
+        if getattr(row, 'action', None) == 'themes.complete_welcome':
+            def finish(control: Any) -> None:
+                if self.activate(row):
+                    control.set_visible(False)
+                    self.say('Welcome tour completed; preferences remain available on Appearance')
+            widget.connect('activated', finish)
         return widget
 
     def _expander_row(self, row: Any) -> Any:

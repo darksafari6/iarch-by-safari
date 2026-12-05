@@ -20,7 +20,7 @@ def steps(report) -> list:
 
 class ASwitchThatWorks(unittest.TestCase):
     def switch(self, env, fake, target="dynamic", **kwargs):
-        return shell_switch.switch(target, env, run=fake.run, spawn=fake.spawn,
+        return shell_switch._switch_locked(target, env, run=fake.run, spawn=fake.spawn,
                                    clock=fake.clock, sleep=fake.sleep, **kwargs)
 
     def test_dynamic_opt_in_defaults_false_and_malformed_flag_is_refused(self):
@@ -68,7 +68,7 @@ class ASwitchThatWorks(unittest.TestCase):
                 if tuple(command[:2]) == ('quickshell', 'list') and 222 not in fake.pids('quickshell'):
                     return session_fake.Answer(tuple(command), 0, '[]', '')
                 return fake.run(command, timeout)
-            report = shell_switch.switch('classic', env, run=run, spawn=fake.spawn,
+            report = shell_switch._switch_locked('classic', env, run=run, spawn=fake.spawn,
                                          clock=fake.clock, sleep=fake.sleep)
             self.assertEqual('switched', report['verdict'])
             self.assertEqual([333], fake.pids('quickshell'))
@@ -181,7 +181,7 @@ class ASwitchThatFails(unittest.TestCase):
                 binaries=[b for b in session_fake.DEFAULT_BINARIES if b != "pgrep"]) as fake:
             session_fake.install_shell(env)
             with self.assertRaises(shell_switch.RefusedError) as caught:
-                shell_switch.switch("dynamic", env, run=fake.run, spawn=fake.spawn,
+                shell_switch._switch_locked("dynamic", env, run=fake.run, spawn=fake.spawn,
                                     clock=fake.clock, sleep=fake.sleep)
             self.assertIn("cannot inspect", str(caught.exception))
             self.assertEqual([], fake.spawned)
@@ -192,7 +192,7 @@ class ASwitchThatFails(unittest.TestCase):
                 running={'noctalia': [111]}, notification_owner=(':1.42', 888)) as fake:
             session_fake.install_shell(env)
             with self.assertRaisesRegex(shell_switch.RefusedError, 'notification server'):
-                shell_switch.switch('dynamic', env, run=fake.run, spawn=fake.spawn,
+                shell_switch._switch_locked('dynamic', env, run=fake.run, spawn=fake.spawn,
                                     clock=fake.clock, sleep=fake.sleep)
             self.assertEqual([111], fake.pids('noctalia'))
             self.assertEqual([], fake.spawned)
@@ -203,7 +203,7 @@ class ASwitchThatFails(unittest.TestCase):
                 running={'noctalia': [111]}, replies={('dbus-send',): (0, 'malformed')}) as fake:
             session_fake.install_shell(env)
             with self.assertRaisesRegex(shell_switch.RefusedError, 'notification ownership'):
-                shell_switch.switch('dynamic', env, run=fake.run, spawn=fake.spawn,
+                shell_switch._switch_locked('dynamic', env, run=fake.run, spawn=fake.spawn,
                                     clock=fake.clock, sleep=fake.sleep)
             self.assertEqual([111], fake.pids('noctalia'))
             self.assertEqual([], fake.spawned)
@@ -214,7 +214,7 @@ class ASwitchThatFails(unittest.TestCase):
                                      spawn_policy={"quickshell": session_fake.INVISIBLE}) as fake:
             session_fake.install_shell(env)
             with self.assertRaises(shell_switch.RefusedError) as caught:
-                shell_switch.switch("dynamic", env, run=fake.run, spawn=fake.spawn,
+                shell_switch._switch_locked("dynamic", env, run=fake.run, spawn=fake.spawn,
                                     clock=fake.clock, sleep=fake.sleep, budget=1.0)
             report = caught.exception.report
             self.assertEqual("rolled-back", report["verdict"])
@@ -239,7 +239,7 @@ class ASwitchThatFails(unittest.TestCase):
                                      spawn_policy={"quickshell": session_fake.FAILS}) as fake:
             session_fake.install_shell(env)
             with self.assertRaises(shell_switch.RefusedError) as caught:
-                shell_switch.switch("dynamic", env, run=fake.run, spawn=fake.spawn,
+                shell_switch._switch_locked("dynamic", env, run=fake.run, spawn=fake.spawn,
                                     clock=fake.clock, sleep=fake.sleep)
             self.assertEqual("rolled-back", caught.exception.report["verdict"])
             self.assertTrue(caught.exception.report["rollback"]["previous_is_up"])
@@ -251,7 +251,7 @@ class ASwitchThatFails(unittest.TestCase):
                 session_fake.session(running={"noctalia": [111]}, protected=(111,)) as fake:
             session_fake.install_shell(env)
             with self.assertRaises(shell_switch.RefusedError) as caught:
-                shell_switch.switch("dynamic", env, run=fake.run, spawn=fake.spawn,
+                shell_switch._switch_locked("dynamic", env, run=fake.run, spawn=fake.spawn,
                                     clock=fake.clock, sleep=fake.sleep)
             self.assertEqual("refused", caught.exception.report["verdict"])
             self.assertIsNone(caught.exception.report["rollback"],
@@ -265,7 +265,7 @@ class ASwitchThatFails(unittest.TestCase):
                 session_fake.session(running={"noctalia": [111], "quickshell": [222]}) as fake:
             session_fake.install_shell(env)
             with self.assertRaises(shell_switch.RefusedError) as caught:
-                shell_switch.switch("dynamic", env, run=fake.run, spawn=fake.spawn)
+                shell_switch._switch_locked("dynamic", env, run=fake.run, spawn=fake.spawn)
             self.assertEqual([], fake.spawned)
             self.assertEqual([111], fake.pids("noctalia"))
             self.assertEqual([222], fake.pids("quickshell"))
@@ -277,7 +277,7 @@ class ASwitchThatFails(unittest.TestCase):
                                                            "hyprctl", "dbus-send")) as fake:
             session_fake.install_shell(env)
             with self.assertRaises(shell_switch.RefusedError) as caught:
-                shell_switch.switch("dynamic", env, run=fake.run, spawn=fake.spawn,
+                shell_switch._switch_locked("dynamic", env, run=fake.run, spawn=fake.spawn,
                                     clock=fake.clock, sleep=fake.sleep, budget=1.0)
             self.assertIn("cannot inspect", str(caught.exception))
             self.assertIn("not installed", caught.exception.report["before"]["engines"]["classic"]["note"])
@@ -290,7 +290,7 @@ class ASwitchThatFails(unittest.TestCase):
                                      spawn_policy={"quickshell": session_fake.INVISIBLE}) as fake:
             session_fake.install_shell(env)
             with self.assertRaises(shell_switch.RefusedError) as caught:
-                shell_switch.switch("dynamic", env, run=fake.run, spawn=fake.spawn,
+                shell_switch._switch_locked("dynamic", env, run=fake.run, spawn=fake.spawn,
                                     clock=fake.clock, sleep=fake.sleep)
             self.assertEqual(10.0, caught.exception.report["budget_seconds"])
             verify = next(step for step in caught.exception.report["steps"]
@@ -301,7 +301,7 @@ class ASwitchThatFails(unittest.TestCase):
     def test_an_unknown_engine_is_a_usage_error_that_changed_nothing(self):
         with session_fake.environment() as env, session_fake.session() as fake:
             with self.assertRaises(shell_switch.SwitchError) as caught:
-                shell_switch.switch("plasma", env, run=fake.run, spawn=fake.spawn)
+                shell_switch._switch_locked("plasma", env, run=fake.run, spawn=fake.spawn)
             self.assertIn("classic (Classic)", str(caught.exception))
             self.assertIn("dynamic (iArch Shell)", str(caught.exception))
             self.assertEqual([], fake.spawned)

@@ -54,6 +54,19 @@ class ThemeTransactionTests(unittest.TestCase):
                     self.assertEqual(['undone'] * (index + 1), [s['state'] for s in journal['steps'][:index + 1]])
                     self.assertEqual(['pending'] * (2 - index), [s['state'] for s in journal['steps'][index + 1:]])
 
+    def test_coordinated_step_can_check_its_own_journal_but_not_nest_transactions(self):
+        state = []
+        class Coordinated(Handler):
+            def do(inner, payload):
+                tx.assert_finished(self.env)
+                with self.assertRaisesRegex(tx.TransactionError, 'nested'):
+                    tx.execute([('change', 'other')], {'change': Handler(state)}, env=self.env)
+                inner.state.append(payload)
+        result = tx.execute([('change', 'a')], {'change': Coordinated(state)}, env=self.env)
+        self.assertEqual('committed', result['state'])
+        self.assertEqual(['a'], state)
+        self.assertEqual(1, len(list((Path(self.env['IARCH_STATE_DIR']) / 'transactions').glob('*.json'))))
+
     def test_crash_after_each_do_can_be_recovered_idempotently(self):
         for payload in ('a', 'b', 'c'):
             with self.subTest(payload=payload), tempfile.TemporaryDirectory() as temp:

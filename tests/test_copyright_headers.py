@@ -108,6 +108,7 @@ THEMES_ENGINE_FILES = (
     "iarch/cli/iarch_shell_switch.py",
     "iarch/cli/shell_switch.py",
     "iarch/cli/theme_engine.py",
+    "iarch/cli/theme_engine_transaction.py",
     "scripts/iarch-shell-switch.sh",
     "tests/session_fake.py",
 )
@@ -127,6 +128,9 @@ THEME_PACK_FILES = ("iarch/cli/theme_pack_validate.py", "tests/test_theme_pack_s
                     "iarch/cli/theme_pack_cli.py", "tests/test_theme_records.py",
                     "tests/test_theme_catalogue.py", "tests/test_theme_pack_cli.py",
                     "iarch/cli/theme_pack_apply.py", "tests/test_theme_pack_apply.py",
+                    "iarch/cli/theme_classic_transaction.py", "iarch/cli/theme_dynamic_recovery.py",
+                    "iarch/cli/theme_dynamic_rollback.py", "iarch/lib/theme_transaction.py",
+                    "tests/test_theme_cross_engine.py", "tests/test_theme_transaction.py",
                     "iarch/cli/theme_pack_preview.py", "tests/test_theme_pack_preview.py",
                     "iarch/cli/theme_pack_render.py", "tests/test_theme_pack_render.py",
                     "tests/test_part_t1_acceptance.py", "iarch/cli/shell_runtime.py",

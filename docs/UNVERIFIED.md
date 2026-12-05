@@ -302,7 +302,7 @@ in this file is a claim about code, and it goes stale in exactly the way code do
 
 | Id | Item | Why it is unverified | Blocking |
 | --- | --- | --- | --- |
-| ENG-01 | Which package installs the second engine's toolkit, on Arch and on Fedora | Everything about the toolkit was read out of its own source tree (`quickshell-mirror/quickshell`, `master`, tag `v0.3.2`: `src/launch/parsecommand.cpp`, `BUILD.md`), but neither package index could be reached from the environment this was written in — `archlinux.org` and `aur.archlinux.org` both closed the connection — so the package name, its repository and whether it is in the official repos or only in the AUR/COPR are unknown. `BUILD.md` names a Fedora COPR (`errornointernet/quickshell`) as an example `-DDISTRIBUTOR=` value, which is a hint about packaging, not evidence about a repository | The installer's dependency step for the dynamic engine (milestone M5), and any claim in the documentation that a package by a given name installs it |
+| ENG-01 | Which package installs the second engine's toolkit on Fedora, and live installation on Arch | Arch Extra lists `quickshell` 0.3.2-1 (package page checked 2026-11-09: https://archlinux.org/packages/extra/x86_64/quickshell/). The Fedora package source and actual installation remain unverified. `BUILD.md` names a Fedora COPR (`errornointernet/quickshell`) as an example `-DDISTRIBUTOR=` value, which is a hint about packaging, not evidence about a repository | The installer's dependency step for the dynamic engine (milestone M5), and any claim in the documentation that a package by a given name installs it |
 | ENG-02 | That `--config iarch --daemonize --no-duplicate` leaves an instance `list --json` reports | The three flags and the `list` subcommand are read out of `src/launch/parsecommand.cpp`, and `iarch/cli/engine_steps.py` asks for the instance list rather than trusting the spawn. What has not happened is a start: this sandbox has no Qt, no toolkit binary and no compositor, so `is_up()` has only ever been exercised against a fake runner. `--no-duplicate`'s exit status when an instance is already running is likewise read rather than observed | The proof step of `iarch-shell-switch`, and the claim that the switch verifies an engine is up rather than assuming it |
 | ENG-03 | That `ipc call iarch.theme apply <id>` reaches an `IpcHandler` in this repository's `shell.qml` | The subcommand and its argument order are read out of `src/launch/parsecommand.cpp` (`ipc call <target> <function> [arguments…]`, with `msg` as its deprecated spelling), and `Quickshell.Io` declares `IpcHandler` in `src/io/module.md`. Neither side has been run: no toolkit here to call, and no shell.qml loaded by one. Argument types crossing the boundary (an id as a string, a separate `applyImmediate` method for no-transition, and a reply) are therefore a design and not an observation | The theme hot-swap signal in the dynamic apply pipeline (milestone M1), and every claim that a running shell re-reads a pack without a restart |
 | ENG-04 | How quickly the Classic engine releases `org.freedesktop.Notifications` when it is stopped | The dynamic engine's server re-registers when the name is released — `NotificationServer::onServiceUnregistered` and `tryRegister` in `src/services/notifications/server.hpp`, with a `QDBusServiceWatcher` — but the other side of that handover is the pinned Classic release, whose exit path this project does not control and could not observe. Whether the name is released before the process is gone, and whether a watcher in a shell that is starting sees it, decides whether a switch leaves a session with no notification server for a moment | The single-notification-server rule of `iarch-doctor shell` during and after a switch, and the M1 acceptance item that a switch leaves exactly one server |
@@ -383,3 +383,91 @@ multiple five-second compositor calls. A timeout terminates the helper but does
 not prove the compositor rejected an already-issued change. Verify late exits,
 rapid hide/show refreshes, and actual state after timeouts on a real session.
 QML harness checks use process mocks and synthetic graphics/bus libraries.
+
+### ENG-24 — Recovery gates and Dynamic apply opt-in
+
+**TODO(verify) / UNTESTED-LIVE.** Exercise an interrupted handoff on a disposable
+Wayland session: interrupt a switch, verify a new theme apply and switch are
+refused, run `iarch-shell-switch recover`, confirm one shell and one notification
+owner, and retry. Verify Dynamic apply is refused without
+`~/.config/iarch/dynamic-engine.json` containing
+`{"dynamic_engine_enabled": true}`; leave the unfinished-shell guard intact.
+Unit tests simulate these conditions; they do not prove power-loss durability or
+control independently started daemons. Theme transaction recovery is wired into both apply paths; test it on a real session.
+
+### ENG-25 — Dynamic apply transaction recovery
+
+**TODO(verify) / UNTESTED-LIVE.** On a disposable Wayland session, with a
+completed and explicitly opted-in Dynamic shell, apply a valid installed pack;
+kill the applying process at file-write, IPC and compositor-reload phases. Take
+note of the private journal ID under `~/.local/state/iarch/transactions/`, then
+run `iarch-theme recover ID`. Verify restored bytes, old shell theme, Hyprland
+`configerrors`, exactly one notification owner and an idempotent second recovery.
+Test edits made after interruption are refused, not overwritten. The existing
+unfinished-shell guard prevents this test on the current skeleton; do not remove
+it to claim success. Coordinated cross-engine handoff and explicit rollback have
+fake crash tests, but real session behavior and filesystem power-loss behavior
+remain unverified. See `docs/PART-REPORT-T1.md` for exact live steps.
+
+### ENG-26 — Experimental shell installer and Settings opt-in
+
+**TODO(verify) / UNTESTED-LIVE.** In a disposable Arch VM, run the installer,
+confirm the optional toolkit step installs the Arch Extra package and links the
+config without replacing a pre-existing file, and confirm Classic remains active.
+Open Settings → Appearance, toggle experimental Dynamic themes on and off, restart
+Settings and verify the preference persists without starting another shell. Repeat
+from the Home welcome card and select an installed Classic pack on Appearance.
+Verify a failed preference write shows an error. The unfinished-shell guard must
+remain effective. Unit tests mock the installer commands and GTK widget; they do
+not establish live package, GUI or session behavior.
+
+### ENG-27 — Dynamic handoff child environment
+
+**TODO(verify) / UNTESTED-LIVE.** Once the guarded Dynamic shell is ready,
+verify that a switch launched from Settings and from `iarch-shell-switch to
+dynamic` supplies the helper root and starts its notification service, then
+verify exactly one bus owner and restore Classic. Unit tests capture the child
+environment with a fake spawner; they do not verify the real daemon.
+
+### ENG-28 — First-run welcome and Classic legacy verification
+
+**TODO(verify) / UNTESTED-LIVE.** On a disposable session remove (or back up)
+`~/.local/state/iarch/welcome-complete.json`, open Settings and confirm Home
+shows the welcome card, then dismiss it and confirm the remembered page is used
+on the next launch. The card does not automatically open at login. Apply a
+legacy glass preset in a running Hyprland session, inject a failed reload, and
+verify file bytes, shell ownership and `hyprctl configerrors` are restored.
+Repeat offline and with `--no-reload` to confirm the documented compatibility
+behavior. Fake tests do not prove live GTK or compositor behavior.
+
+### ENG-29 — Visibility-driven shell services and helper exit ordering
+
+**TODO(verify) / UNTESTED-LIVE.** In a disposable session, enable each of the
+right sidebar, overview and media dock and confirm its adapters activate only
+while visible. Stall network/stats and theme-validation helpers, verify timeout
+and late-response behavior, and verify notification history and sound completion
+are not duplicated when a child exits. The QML harness uses fake process types;
+qmllint uses synthetic Quickshell types, not a compositor, real bus or audio.
+
+- **UNTESTED-LIVE (Part 2 lifecycle and gallery):** verify successful and failed helper startup, timed-out store writes, screenshot/recorder single completion, left-sidebar timer polling, and isolated gallery reference startup in a disposable Quickshell/Hyprland session. See `PART-REPORT-T2.md`.
+
+- **UNTESTED-LIVE (gallery and accessibility):** launch the isolated gallery, inspect keyboard focus and segmented radio state with a screen reader, exercise disabled/empty/boundary samples, toggle reduced motion during a stagger and verify plain-text display of markup-like SSIDs and media titles.
+
+- **UNTESTED-LIVE (notification and theme request lifecycle):** in a disposable
+  Quickshell/Hyprland session, test successful and missing notification owner,
+  history reader and writer helpers; inject a stalled helper and verify the
+  timeout and no duplicate history entries. Stall and terminate the startup
+  projection helper and verify a late response cannot apply. Quickly hide and
+  show the dock while cava is running and verify exactly one process restarts.
+
+- **UNTESTED-LIVE (core preview controls and shadows):** in an isolated preview,
+  open both sidebars, exercise output volume/mute, media buttons, timer,
+  stopwatch and todo, and check that unavailable or busy services are disabled.
+  Verify scrolling, keyboard focus and that controls cause no changes on load.
+  Compare the quality-gated shadow in balanced and low modes and measure the
+  performance on a real compositor; the effect is not background blur.
+
+- **UNTESTED-LIVE (brightness and Bluetooth preview):** exercise explicit
+  Bluetooth power and brightness requests with mouse and keyboard, missing and
+  stalled brightnessctl, and rapid sidebar visibility changes. Confirm narrow
+  control rows wrap and timeout messages do not imply changes were rolled back.

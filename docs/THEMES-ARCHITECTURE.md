@@ -82,9 +82,8 @@ prove the engine came up: a shell that cannot start in ten seconds is one its ow
 toolkit would not retry either.
 
 What is **not** verified, and is therefore a `TODO(verify)` in the code and an `ENG-`
-row in [UNVERIFIED.md](UNVERIFIED.md): the package that ships this toolkit on Arch
-and on Fedora (`ENG-01`, neither package index was reachable from the environment
-this was written in), that `--daemonize` leaves an instance `list --json` reports
+row in [UNVERIFIED.md](UNVERIFIED.md): the package that ships this toolkit on Fedora (`ENG-01`; the Arch Extra package
+`quickshell` was verified on 2026-11-09, but live installation is untested), that `--daemonize` leaves an instance `list --json` reports
 (`ENG-02`), that `ipc call` reaches an `IpcHandler` in this repository's `shell.qml`
 (`ENG-03`), how quickly the Classic engine releases the notification bus name when
 it is stopped (`ENG-04`), the two session-bus lookups that name the notification
@@ -180,18 +179,19 @@ authored once. Everything below is written once and consumed by both engines.
 
 ## Why Classic stays the default
 
-Everything this repository claims about a working session — the installer's 26
+Everything this repository claims about a working session — the installer's Classic session
 steps, the shortcut map, the two mode switches, the doctor's notification probes,
 the greeter, the Kvantum and GTK sheets — is verified against the pinned Classic
 release. The dynamic engine starts as a skeleton with a layout and a set of enforced
 rules (`D-T1-11`), and becomes the default only when the M5 QA gate has been run on
 a real session and recorded. Until then:
 
-- the installer currently leaves Classic as the default; installing both engines
-  and their dependencies is planned for M5, not yet implemented;
-- the planned Welcome tour card and Settings → Appearance toggle (M5) will call
-  `iarch-shell-switch` rather than starting a process themselves; neither is a
-  completed Dynamic-engine opt-in flow yet;
+- the Arch installer keeps Classic as default and makes a nonfatal attempt to install
+  the toolkit and link the experimental shell without replacing user config;
+- Settings → Appearance exposes a default-off opt-in, which does not start a shell
+  or bypass the readiness guard; the Settings Home welcome card offers the same
+  opt-in. On first Settings launch, the Home welcome card opens first and can
+  be dismissed without changing the engine; it is not auto-launched at login;
 - a switch that fails leaves the session running the engine it was running, and says
   so in one sentence;
 - `docs/themes/STATUS.md`, generated from `data/design/themes.json`, is the only

@@ -12,6 +12,8 @@ QtObject {
     property bool available: false
     property string error: ""
     property bool busy: false
+    property int requestId: 0
+    property bool refreshPending: false
     property var data: ({})
     property var pending: ({})
     signal updated()
@@ -19,26 +21,60 @@ QtObject {
     // Explicit user action only; the helper preserves the corrupt file first.
     function recover() { return request({action: "recover"}) }
     function request(value) {
-        if (!helper || busy || !value || typeof value !== "object") return false
+        if (!helper || busy || process.running || !value || typeof value !== "object") return false
         pending = value
+        requestId += 1
         busy = true
+        requestTimeout.restart()
         process.command = ["python3", helper, kind]
         process.stdinEnabled = true
         process.running = true
         return true
     }
-    onActiveChanged: if (active) request({action: "read"})
+    function refresh() {
+        if (!active) { refreshPending = false; return }
+        if (busy || process.running) { refreshPending = true; return }
+        refreshPending = false
+        request({action: "read"})
+    }
+    function resumeRefresh() {
+        if (!refreshPending) return
+        Qt.callLater(function() {
+            if (root.refreshPending && root.active && !root.busy && !process.running) root.refresh()
+        })
+    }
+    onActiveChanged: refresh()
+    property Timer requestTimeout: Timer {
+        interval: 15000
+        onTriggered: {
+            if (!root.busy) return
+            root.busy = false; root.available = false
+            root.error = "Store helper timed out; a requested change may still have taken effect"
+            process.running = false
+            root.resumeRefresh()
+        }
+    }
     property var child: Process {
         id: process
         stdinEnabled: true
         stdout: StdioCollector { id: output }
         stderr: StdioCollector { id: errors }
-        onRunningChanged: if (!running && root.busy) { root.busy = false; root.available = false; root.error = "Store helper unavailable" }
+        onRunningChanged: if (!running && root.busy) {
+            let request = root.requestId
+            Qt.callLater(function() {
+                if (process.running || !root.busy || root.requestId !== request) return
+                root.requestTimeout.stop(); root.busy = false; root.available = false
+                root.error = "Store helper unavailable"
+                root.resumeRefresh()
+            })
+        }
         onStarted: { write(JSON.stringify(root.pending)); stdinEnabled = false }
         onExited: function(exitCode, exitStatus) {
-            root.busy = false
-            if (exitCode !== 0 || exitStatus !== 0) { root.available = false; root.error = errors.text.slice(0, 500); return }
+            if (!root.busy) return
+            root.requestTimeout.stop(); root.busy = false
+            if (exitCode !== 0 || exitStatus !== 0) { root.available = false; root.error = errors.text.slice(0, 500) || "Store helper failed"; root.resumeRefresh(); return }
             try {
+                if (output.text.length > 1048576) throw new Error("response too large")
                 let value = JSON.parse(output.text)
                 if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid response")
                 let backup = ""
@@ -54,6 +90,7 @@ QtObject {
                 root.updated()
                 if (backup) root.recovered(backup)
             } catch (e) { root.available = false; root.error = "Invalid store response" }
+            root.resumeRefresh()
         }
     }
 }

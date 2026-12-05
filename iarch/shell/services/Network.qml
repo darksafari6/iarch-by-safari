@@ -9,6 +9,7 @@ QtObject {
     property bool active: false
     property bool available: false
     property bool inFlight: false
+    property int requestId: 0
     property string helper: ""
     property string error: ""
     property var networks: []
@@ -21,14 +22,16 @@ QtObject {
     function refresh() {
         if (active && helper && !reader.running) {
             reader.command = ["python3", helper]
+            requestId += 1
             inFlight = true
+            timeout.restart()
             reader.running = true
         }
     }
     onActiveChanged: {
         if (active && !helper) { available = false; error = "Network helper is unavailable" }
         else if (active) refresh()
-        else { inFlight = false; reader.running = false; previous = null; receivedPerSecond = 0; transmittedPerSecond = 0 }
+        else { inFlight = false; timeout.stop(); reader.running = false; previous = null; receivedPerSecond = 0; transmittedPerSecond = 0 }
     }
     property Timer timer: Timer {
         interval: Math.max(1000, root.interval)
@@ -36,18 +39,33 @@ QtObject {
         running: root.active
         onTriggered: root.refresh()
     }
+    property Timer requestTimeout: Timer {
+        id: timeout
+        interval: 15000
+        onTriggered: {
+            if (!root.inFlight) return
+            root.inFlight = false
+            root.available = false
+            root.error = "Network reader timed out"
+            reader.running = false
+        }
+    }
     property var process: Process {
         id: reader
         stdout: StdioCollector { id: output }
         onRunningChanged: {
             if (!running && root.inFlight) {
-                root.inFlight = false
-                root.available = false
-                root.error = "Unable to start network reader"
+                let request = root.requestId
+                Qt.callLater(function() {
+                    if (reader.running || !root.inFlight || root.requestId !== request) return
+                    root.inFlight = false; timeout.stop()
+                    root.available = false; root.error = "Unable to start network reader"
+                })
             }
         }
         onExited: function(exitCode, exitStatus) {
-            root.inFlight = false
+            if (!root.inFlight) return
+            root.inFlight = false; timeout.stop()
             if (!root.active) return
             if (exitCode !== 0 || exitStatus !== 0) { root.available = false; root.error = "Network reader failed"; return }
             try {

@@ -5,6 +5,7 @@ import "../runtime" as Runtime
 
 Controls.TextField {
     id: root
+    opacity: enabled ? 1 : 0.55
     implicitWidth: 220
     implicitHeight: 40
     color: Runtime.Theme.text

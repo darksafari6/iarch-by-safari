@@ -14,21 +14,28 @@ QtObject {
     property var samples: []
     property real phase: 0
     property bool awaitingStart: false
+    property bool stoppingForInactivity: false
     property real lastFrame: 0
     function start() {
-        if (!active || !configPath || process.running) return
+        if (!active || !configPath || process.running || stoppingForInactivity) return
         awaitingStart = true
         process.command = ["cava", "-p", configPath]
         process.running = true
     }
     onActiveChanged: {
         if (active) start()
-        else { awaitingStart = false; process.running = false; available = false; samples = [] }
+        else {
+            awaitingStart = false
+            stoppingForInactivity = process.running
+            process.running = false
+            available = false; samples = []
+        }
     }
     property var stream: Process {
         id: process
         stdout: SplitParser {
             onRead: function(data) {
+                if (!root.active || root.stoppingForInactivity) return
                 let values = SpectrumParser.parse(data, 32, 1000)
                 if (values === null) { root.available = false; root.error = "Invalid spectrum frame"; return }
                 let now = Date.now()
@@ -41,7 +48,13 @@ QtObject {
         }
         onStarted: root.awaitingStart = false
         onRunningChanged: if (!running && root.awaitingStart) { root.awaitingStart = false; root.available = false; root.error = "Visualizer unavailable" }
-        onExited: function(exitCode, exitStatus) { root.available = false; if (root.active) root.error = "Visualizer stopped" }
+        onExited: function(exitCode, exitStatus) {
+            let restart = root.stoppingForInactivity && root.active
+            root.stoppingForInactivity = false
+            root.available = false
+            if (restart) Qt.callLater(root.start)
+            else if (root.active) root.error = "Visualizer stopped"
+        }
     }
     property Timer fallback: Timer {
         interval: 1000 / Math.max(1, Runtime.Theme.spectrumFps)

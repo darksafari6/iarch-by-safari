@@ -1,7 +1,10 @@
 # Copyright (C) 2026 Safari — GPL-3.0-or-later
 """Transactional apply uses a fake shell and compositor, never the real session."""
 import json
+import os
 import shutil
+import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -26,6 +29,8 @@ class ApplyTests(unittest.TestCase):
             p.write_text(json.dumps(data))
         self.env = {'HOME': str(self.root), 'IARCH_CONFIG_DIR': str(self.root / 'config'),
                     'IARCH_STATE_DIR': str(self.root / 'state')}
+        (self.root / 'config').mkdir()
+        (self.root / 'config/dynamic-engine.json').write_text('{"dynamic_engine_enabled": true}')
         self.output = self.root / '.config/output.conf'
         self.output.parent.mkdir()
         self.output.write_text('old bytes\n')
@@ -34,6 +39,22 @@ class ApplyTests(unittest.TestCase):
         self.fail_ipc = False
         self.new_errors = False
         self.error_reads = 0
+        self.current_engine = None
+        self.owner_pid_override = None
+        def state(*args, **kwargs):
+            current = self.current_engine or theme_records.read_selection(self.env)['engine']
+            pid = 42 if current == 'dynamic' else 41
+            return {'engines': {'classic': {'searched': True, 'pids': [pid] if current == 'classic' else []},
+                                'dynamic': {'searched': True, 'pids': [pid] if current == 'dynamic' else []}},
+                    'notification': {'searched': True, 'unique_name': ':1.42',
+                                     'pid': self.owner_pid_override or pid}}
+        def switch(target, **kwargs):
+            self.current_engine = target
+            return {'verdict': 'switched'}
+        for patcher in (mock.patch('iarch.cli.engine_state.state', side_effect=state),
+                        mock.patch('iarch.cli.shell_switch.verified_switch', side_effect=switch)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
 
     def render(self, docs):
         return [('preserving', self.output, 'new bytes\n')]
@@ -47,6 +68,126 @@ class ApplyTests(unittest.TestCase):
         if command[0] == 'quickshell':
             return Answer(tuple(command), 1 if self.fail_ipc else 0, stdout='' if self.fail_ipc else 'true')
         return Answer(tuple(command), 0)
+
+    def test_interrupted_dynamic_apply_recovers_after_shell_phase_and_is_idempotent(self):
+        previous = {'schema_version': 1, 'id': 'previous-theme', 'engine': 'dynamic', 'overrides': {}}
+        theme_records.write_selection(previous, self.env)
+        old_selection = theme_records.selection_path(self.env).read_bytes()
+        with mock.patch.object(theme_pack_apply, '_signal', side_effect=SystemExit('interrupted')):
+            with self.assertRaises(SystemExit):
+                theme_pack_apply.apply(self.pack, self.render, env=self.env, run=self.run_command)
+        self.assertEqual('new bytes\n', self.output.read_text())
+        journal, = (Path(self.env['IARCH_STATE_DIR']) / 'transactions').glob('*.json')
+        with self.assertRaisesRegex(OSError, 'unfinished theme transaction'):
+            theme_pack_apply.apply(self.pack, self.render, env=self.env, run=self.run_command)
+        report = theme_pack_apply.recover(journal.stem, env=self.env, run=self.run_command)
+        self.assertEqual('rolled_back', report['state'])
+        self.assertEqual('old bytes\n', self.output.read_text())
+        self.assertEqual(0o640, self.output.stat().st_mode & 0o777)
+        self.assertEqual(old_selection, theme_records.selection_path(self.env).read_bytes())
+        self.assertEqual('rolled_back', theme_pack_apply.recover(journal.stem, env=self.env, run=self.run_command)['state'])
+
+    def test_switch_sound_failure_is_reported_after_commit(self):
+        theme_records.write_selection({'schema_version': 1, 'id': 'previous-theme',
+                                       'engine': 'dynamic', 'overrides': {}}, self.env)
+        def failed_sound(docs, path):
+            self.assertEqual('example-pack', theme_records.read_selection(self.env)['id'])
+            raise RuntimeError('speaker unavailable')
+        report = theme_pack_apply.apply(self.pack, self.render, env=self.env,
+                                        run=self.run_command, play_sound=failed_sound)
+        self.assertEqual('applied', report['verdict'])
+        self.assertEqual('speaker unavailable', report['sound_warning'])
+        self.assertEqual('new bytes\n', self.output.read_text())
+
+    def test_partial_write_failure_restores_files_and_closes_journal(self):
+        from iarch.cli import session_theme
+        theme_records.write_selection({'schema_version': 1, 'id': 'previous-theme',
+                                       'engine': 'dynamic', 'overrides': {}}, self.env)
+        second = self.root / '.config/second.conf'
+        second.write_text('second original\n')
+        original = session_theme._write_preserving
+        def fail_on_second(path, text, env):
+            if path == second:
+                raise OSError('injected write failure')
+            return original(path, text, env)
+        actions = lambda docs: [('preserving', self.output, 'new bytes\n'),
+                                ('preserving', second, 'second new\n')]
+        with mock.patch.object(session_theme, '_write_preserving', side_effect=fail_on_second):
+            with self.assertRaisesRegex(theme_pack_apply.ApplyError, 'injected write failure'):
+                theme_pack_apply.apply(self.pack, actions, env=self.env, run=self.run_command)
+        self.assertEqual('old bytes\n', self.output.read_text())
+        self.assertEqual(0o640, self.output.stat().st_mode & 0o777)
+        self.assertEqual('second original\n', second.read_text())
+        journal, = (Path(self.env['IARCH_STATE_DIR']) / 'transactions').glob('*.json')
+        self.assertEqual('rolled_back', json.loads(journal.read_text())['state'])
+
+    def test_process_death_after_file_writes_can_be_recovered(self):
+        theme_records.write_selection({'schema_version': 1, 'id': 'previous-theme',
+                                       'engine': 'dynamic', 'overrides': {}}, self.env)
+        script = '''
+import json, os, sys
+from pathlib import Path
+from iarch.cli import engine_state, session_theme, theme_pack_apply
+from iarch.lib.runner import Answer
+env = json.loads(sys.argv[1]); pack = Path(sys.argv[2]); output = Path(sys.argv[3])
+engine_state.state = lambda *a, **k: {'engines': {'classic': {'searched': True, 'pids': []}, 'dynamic': {'searched': True, 'pids': [42]}}, 'notification': {'searched': True, 'unique_name': ':1.42', 'pid': 42}}
+original = session_theme._apply_actions
+def crash(actions, environ, **kwargs):
+    original(actions, environ, **kwargs)
+    os._exit(75)
+session_theme._apply_actions = crash
+def fake(command, timeout):
+    return Answer(tuple(command), 0, stdout='old warning\\n' if command[:2] == ('hyprctl', 'configerrors') else 'true')
+theme_pack_apply.apply(pack, lambda docs: [('preserving', output, 'new bytes\\n')], env=env, run=fake)
+'''
+        child = subprocess.run([sys.executable, '-c', script, json.dumps(self.env), str(self.pack), str(self.output)],
+                               cwd=ROOT, env=os.environ.copy(), capture_output=True, text=True)
+        self.assertEqual(75, child.returncode, child.stderr)
+        self.assertEqual('new bytes\n', self.output.read_text())
+        journal, = (Path(self.env['IARCH_STATE_DIR']) / 'transactions').glob('*.json')
+        self.assertEqual('rolled_back', theme_pack_apply.recover(journal.stem, env=self.env, run=self.run_command)['state'])
+        self.assertEqual('old bytes\n', self.output.read_text())
+
+    def test_classic_recovery_remains_open_without_verified_classic_owner(self):
+        with mock.patch.object(theme_pack_apply, '_signal', side_effect=SystemExit('interrupted')):
+            with self.assertRaises(SystemExit):
+                theme_pack_apply.apply(self.pack, self.render, env=self.env, run=self.run_command)
+        journal, = (Path(self.env['IARCH_STATE_DIR']) / 'transactions').glob('*.json')
+        self.owner_pid_override = 99
+        with self.assertRaises(theme_pack_apply.ApplyError):
+            theme_pack_apply.recover(journal.stem, env=self.env, run=self.run_command)
+        self.assertEqual('recovery_needed', json.loads(journal.read_text())['state'])
+        self.assertEqual('old bytes\n', self.output.read_text())
+        self.assertFalse(theme_records.selection_path(self.env).exists())
+
+    def test_interrupted_dynamic_apply_refuses_to_overwrite_later_edits(self):
+        previous = {'schema_version': 1, 'id': 'previous-theme', 'engine': 'dynamic', 'overrides': {}}
+        theme_records.write_selection(previous, self.env)
+        with mock.patch.object(theme_pack_apply, '_signal', side_effect=SystemExit('interrupted')):
+            with self.assertRaises(SystemExit):
+                theme_pack_apply.apply(self.pack, self.render, env=self.env, run=self.run_command)
+        journal, = (Path(self.env['IARCH_STATE_DIR']) / 'transactions').glob('*.json')
+        self.output.write_text('user edit\n')
+        with self.assertRaisesRegex(theme_pack_apply.ApplyError, 'changed since interruption'):
+            theme_pack_apply.recover(journal.stem, env=self.env, run=self.run_command)
+        self.assertEqual('user edit\n', self.output.read_text())
+        self.output.write_text('new bytes\n')
+        self.assertEqual('rolled_back', theme_pack_apply.recover(journal.stem, env=self.env, run=self.run_command)['state'])
+
+    def test_interruption_after_checkpoint_restores_old_checkpoint(self):
+        from iarch.cli import theme_dynamic_recovery
+        previous = {'schema_version': 1, 'id': 'previous-theme', 'engine': 'dynamic', 'overrides': {}}
+        theme_records.write_selection(previous, self.env)
+        checkpoint = theme_pack_apply._checkpoint_path(self.env)
+        checkpoint.parent.mkdir(parents=True, exist_ok=True)
+        checkpoint.write_text('previous checkpoint\n')
+        with mock.patch.object(theme_dynamic_recovery, 'sync_restored', side_effect=SystemExit('interrupted')):
+            with self.assertRaises(SystemExit):
+                theme_pack_apply.apply(self.pack, self.render, env=self.env, run=self.run_command)
+        journal, = (Path(self.env['IARCH_STATE_DIR']) / 'transactions').glob('*.json')
+        self.assertEqual('rolled_back', theme_pack_apply.recover(journal.stem, env=self.env, run=self.run_command)['state'])
+        self.assertEqual('previous checkpoint\n', checkpoint.read_text())
+        self.assertEqual('old bytes\n', self.output.read_text())
 
     def test_two_phase_shell_acknowledges_only_after_commit(self):
         seen = []
@@ -119,6 +260,25 @@ class ApplyTests(unittest.TestCase):
         with self.assertRaises(OSError):
             theme_pack_apply.apply(self.pack, self.render, env=self.env, run=self.run_command)
         self.assertEqual(self.output.read_text(), 'old bytes\n')
+        self.assertEqual([], self.calls)
+
+    def test_dynamic_apply_requires_explicit_opt_in_without_blocking_rollback(self):
+        flag = self.root / 'config/dynamic-engine.json'
+        flag.unlink()
+        with self.assertRaisesRegex(theme_pack_apply.ApplyError, 'explicit opt-in'):
+            theme_pack_apply.apply(self.pack, self.render, env=self.env, run=self.run_command)
+        self.assertEqual('old bytes\n', self.output.read_text())
+        self.assertEqual([], self.calls)
+        flag.write_text('{"dynamic_engine_enabled": true}')
+        theme_pack_apply.apply(self.pack, self.render, env=self.env, run=self.run_command)
+        flag.unlink()
+        self.assertEqual('rolled-back', theme_pack_apply.rollback(env=self.env, run=self.run_command)['verdict'])
+
+    def test_apply_refuses_unverified_or_competing_notification_owner(self):
+        self.owner_pid_override = 99
+        with self.assertRaisesRegex(theme_pack_apply.ApplyError, 'ownership is not verified'):
+            theme_pack_apply.apply(self.pack, self.render, env=self.env, run=self.run_command)
+        self.assertEqual('old bytes\n', self.output.read_text())
         self.assertEqual([], self.calls)
 
     def test_success(self):
