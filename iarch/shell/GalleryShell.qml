@@ -5,6 +5,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "runtime" as Runtime
+import "services/gallery_preview.js" as GalleryPreview
 
 ShellRoot {
     id: root
@@ -13,12 +14,14 @@ ShellRoot {
     property bool listing: repository !== ""
     property bool loading: repository !== ""
     property int loadSequence: 0
+    property bool alternateReference: false
     property var registry: Runtime.SurfaceRegistry { id: registry }
     property var runtime: Runtime.ThemeRuntime { id: themeRuntime; surfaceRegistry: registry }
     property var gallery: Gallery {
         id: gallery
         transitionRuntime: themeRuntime
         themes: ["dynamic-reference"]
+        Component.onCompleted: themes = ["dynamic-reference", "dynamic-reference-alternate"]
         error: root.repository === "" ? "Shell repository path is unavailable." : ""
         visible: true
         onClosing: Qt.quit()
@@ -28,7 +31,8 @@ ShellRoot {
                 return
             }
             error = ""
-            projection.command = ["python3", root.helper, themeId === "dynamic-reference" ? "--reference-preview" : themeId]
+            root.alternateReference = themeId === "dynamic-reference-alternate"
+            projection.command = ["python3", root.helper, themeId === "dynamic-reference" || root.alternateReference ? "--reference-preview" : themeId]
             root.loadSequence += 1
             root.loading = true
             projection.running = true
@@ -74,7 +78,10 @@ ShellRoot {
                 if (listOutput.text.length > 65536) throw new Error("catalogue too large")
                 let names = JSON.parse(listOutput.text)
                 if (!Array.isArray(names) || names.length > 256 || !names.every(function(x) { return typeof x === "string" && /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(x) })) throw new Error("invalid catalogue")
-                gallery.themes = ["dynamic-reference"].concat(names)
+                // The alternate is a gallery-only derived sample, never an
+                // installed or applicable pack. Do not shadow it with a name
+                // from the user catalogue.
+                gallery.themes = ["dynamic-reference", "dynamic-reference-alternate"].concat(names.filter(function(name) { return name !== "dynamic-reference-alternate" }))
             } catch (e) { gallery.error = "Unable to parse theme catalogue." }
         }
     }
@@ -103,7 +110,14 @@ ShellRoot {
             }
             try {
                 if (projectionOutput.text.length > 1048576) throw new Error("projection too large")
-                if (!themeRuntime.acceptBundle(JSON.parse(projectionOutput.text))) gallery.error = themeRuntime.error
+                let bundle = JSON.parse(projectionOutput.text)
+                if (root.alternateReference) {
+                    // Reference source was validated by the helper. The altered
+                    // projection is validated again by acceptBundle below.
+                    bundle = GalleryPreview.alternate(bundle, Runtime.Theme.bundledRounded.name, Runtime.Theme.bundledMono.name)
+                }
+                if (!themeRuntime.acceptBundle(bundle)) gallery.error = themeRuntime.error
+                else gallery.error = ""
             } catch (e) { gallery.error = "Invalid theme response." }
         }
     }

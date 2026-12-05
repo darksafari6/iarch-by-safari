@@ -25,10 +25,11 @@ ShellRoot {
         services: ({clock: clock, battery: battery, network: network, audio: audio, media: media,
                     stats: stats, todo: todo, timer: timer, stopwatch: stopwatch, brightness: brightness, bluetooth: bluetooth,
                     compositor: compositor, visualizer: visualizer, keyboard: keyboard, nightLight: nightLight,
+                    screenshot: screenshot, recorder: recorder,
                     notifications: shell.notificationLoader.item})
         themeRuntime: runtimeObj
     }
-    property var surfaceIpc: Services.SurfaceIpc { registry: registryObj }
+    property var surfaceIpc: Services.SurfaceIpc { registry: registryObj; host: shell.surfaceHost }
     // Deliberately disabled unless explicitly opted in; shell switch remains guarded.
     property var notificationLoader: LazyLoader {
         active: !shell.preview && Quickshell.env("IARCH_ENABLE_NOTIFICATIONS") === "1"
@@ -60,8 +61,8 @@ ShellRoot {
     property var keyboard: Services.Keyboard { id: keyboard; active: shell.shown("sidebar-right") }
     property var inputToggles: Services.InputToggles { helper: shell.repository ? shell.repository + "/iarch/cli/shell_input.py" : ""; active: false }
     property var idle: Services.Idle { active: false }
-    property var screenshot: Services.Screenshot { helper: shell.repository ? shell.repository + "/iarch/cli/shell_screenshot.py" : "" }
-    property var recorder: Services.Recorder { helper: shell.repository ? shell.repository + "/iarch/cli/shell_recorder.py" : "" }
+    property var screenshot: Services.Screenshot { id: screenshot; helper: shell.repository ? shell.repository + "/iarch/cli/shell_screenshot.py" : "" }
+    property var recorder: Services.Recorder { id: recorder; helper: shell.repository ? shell.repository + "/iarch/cli/shell_recorder.py" : "" }
     property var nightLight: Services.NightLight { id: nightLight; helper: shell.repository ? shell.repository + "/iarch/cli/shell_night_light.py" : ""; active: shell.shown("sidebar-right") }
     property var visualizer: Services.Visualizer { id: visualizer; configPath: shell.repository ? shell.repository + "/iarch/shell/services/cava.ini" : ""; active: shell.shown("dock") }
     property var audio: Services.Audio { id: audio; active: shell.shown("sidebar-right") }

@@ -23,6 +23,8 @@ QtObject {
     property bool imagesVisible: false
     property bool historyBusy: false
     property var history: []
+    onActionsVisibleChanged: if (actionsVisible) refreshHistory()
+    Component.onCompleted: if (actionsVisible) refreshHistory()
     readonly property var notifications: server.trackedNotifications.values
     readonly property var groups: Groups.group(Array.from(notifications))
     readonly property int count: notifications.length
@@ -199,6 +201,7 @@ QtObject {
             if (!root.inFlight) return
             root.writerTimeout.stop(); root.inFlight = false
             if (exitCode !== 0 || exitStatus !== 0) root.error = "Notification history: " + errors.text.slice(0, 300)
+            else if (root.actionsVisible && !root.historyBusy) Qt.callLater(root.refreshHistory)
             root.queue = root.queue.slice(1)
             Qt.callLater(root.drain)
         }

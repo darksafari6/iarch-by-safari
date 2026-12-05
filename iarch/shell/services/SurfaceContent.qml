@@ -119,6 +119,19 @@ Item {
                 elide: Text.ElideRight
             }
         }
+        SystemGauges {
+            width: parent.width
+            visible: root.surfaceName === "sidebar-right"
+            height: visible ? implicitHeight : 0
+            stats: root.stats
+            battery: root.battery
+        }
+        MediaCard {
+            width: parent.width
+            visible: root.surfaceName === "sidebar-right" || root.surfaceName === "dock"
+            height: visible ? implicitHeight : 0
+            media: root.media
+        }
         OverviewContent {
             width: parent.width
             visible: root.surfaceName === "overview"
@@ -132,6 +145,19 @@ Item {
             month: root.clock && root.clock.available ? root.clock.now.getMonth() : new Date().getMonth()
         }
         ServiceControls { width: parent.width; surfaceName: root.surfaceName; services: root.services }
+        AudioStreams {
+            width: parent.width
+            visible: root.surfaceName === "sidebar-right"
+            height: visible ? implicitHeight : 0
+            audio: root.audio
+        }
+        CaptureControls {
+            width: parent.width
+            visible: root.surfaceName === "sidebar-right"
+            height: visible ? implicitHeight : 0
+            screenshot: root.services.screenshot || null
+            recorder: root.services.recorder || null
+        }
         NotificationList {
             width: parent.width
             visible: root.surfaceName === "sidebar-right" && !!root.services.notifications

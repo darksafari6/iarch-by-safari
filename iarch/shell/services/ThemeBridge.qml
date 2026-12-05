@@ -108,6 +108,7 @@ QtObject {
         function hello(): bool { return root.runtime !== null && root.helper !== "" }
         // Reachability alone does not imply the selected pack has loaded.
         function ping(): bool { return root.runtime !== null && root.runtime.ready && root.helper !== "" }
+        function current(): string { return root.runtime && root.runtime.ready ? root.runtime.activeId : "" }
         // Returns whether a reload was queued; status remains observable by IPC.
         function reload(): bool { return root.reload() }
     }

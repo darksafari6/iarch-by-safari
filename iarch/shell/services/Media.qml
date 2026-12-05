@@ -23,6 +23,7 @@ QtObject {
     readonly property bool canToggle: available && player.canTogglePlaying
     readonly property bool canNext: available && player.canGoNext
     readonly property bool canPrevious: available && player.canGoPrevious
+    readonly property bool canSeek: available && player.canSeek && player.positionSupported && player.lengthSupported
     function toggle() { if (!available || !player.canTogglePlaying) return false; player.togglePlaying(); return true }
     function next() { if (!available || !player.canGoNext) return false; player.next(); return true }
     function previous() { if (!available || !player.canGoPrevious) return false; player.previous(); return true }

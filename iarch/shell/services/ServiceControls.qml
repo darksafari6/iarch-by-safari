@@ -20,7 +20,16 @@ Column {
     readonly property var todo: services.todo || null
     readonly property var timer: services.timer || null
     readonly property var stopwatch: services.stopwatch || null
+    property string submittedTask: ""
     spacing: Runtime.Theme.spacingSmall
+    Connections {
+        target: root.todo
+        function onUpdated() {
+            if (root.submittedTask && root.todo.pending.action === "add" && taskInput.text.trim() === root.submittedTask)
+                taskInput.clear()
+            root.submittedTask = ""
+        }
+    }
 
     Flow {
         width: root.width
@@ -108,7 +117,14 @@ Column {
         height: visible ? implicitHeight : 0
         spacing: Runtime.Theme.spacingSmall
         C.TextField { id: taskInput; placeholderText: "New task"; Accessible.name: "New task"; maximumLength: 1000; enabled: !!root.todo && root.todo.available && !root.todo.busy }
-        C.PillButton { text: "Add task"; enabled: !!root.todo && root.todo.available && !root.todo.busy && taskInput.text.trim().length > 0; onClicked: root.todo.add(taskInput.text.trim()) }
+        C.PillButton {
+            text: "Add task"
+            enabled: !!root.todo && root.todo.available && !root.todo.busy && taskInput.text.trim().length > 0
+            onClicked: {
+                let text = taskInput.text.trim()
+                if (root.todo.add(text)) root.submittedTask = text
+            }
+        }
     }
     C.TodoList {
         width: root.width

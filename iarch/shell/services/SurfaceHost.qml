@@ -15,6 +15,15 @@ QtObject {
         return registry && registry.surfaces[name] && registry.surfaces[name].available && registry.surfaces[name].visible
     }
     function configuration(name) { return registry && registry.surfaces[name] ? registry.surfaces[name] : ({position: "center", variant: "default"}) }
+    // LazyLoader.active becomes true after its asynchronous item is created.
+    // Do not read item here: upstream forces completion while it is loading.
+    // This is object readiness, not evidence of compositor presentation.
+    function loaded(name) {
+        let loaders = {bar: root.barLoader, overview: root.overviewLoader,
+                       "sidebar-right": root.sidebar_rightLoader, "sidebar-left": root.sidebar_leftLoader,
+                       dock: root.dockLoader, osk: root.oskLoader}
+        return !!(Object.prototype.hasOwnProperty.call(loaders, name) && shown(name) && loaders[name].active)
+    }
     property var barLoader: LazyLoader {
         activeAsync: !!root.shown("bar")
         SurfaceWindow { surfaceName: "bar"; configuration: root.configuration("bar"); registry: root.registry; services: root.services; preview: root.preview; themeRuntime: root.themeRuntime }
