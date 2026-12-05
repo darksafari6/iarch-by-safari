@@ -41,3 +41,7 @@ implemented and verified as described in the report.
 
 - Todo confirmation and calendar focus/accessibility improved; see the Part 2
   report for verification and remaining work. Part 3 has not yet been started.
+
+- Added live notification card actions and local image presentation in the
+  sidebar, with tracked-object validation; source pins and untested-live checks
+  are in `PART-REPORT-T2.md`. Other unchecked work remains.

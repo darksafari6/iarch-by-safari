@@ -10,6 +10,28 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class AdapterHarnessTests(unittest.TestCase):
+    def test_notification_card_image_sources_and_actions(self):
+        env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QSG_RHI_BACKEND='software')
+        probe = subprocess.run(['python3', '-c', 'from PySide6.QtGui import QGuiApplication'],
+                               capture_output=True, text=True, env=env, timeout=20)
+        if probe.returncode:
+            self.skipTest('PySide6 or native Qt runtime libraries unavailable')
+        script = '''
+import sys
+from PySide6.QtCore import QUrl
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtQml import QQmlEngine, QQmlComponent
+app = QGuiApplication([]); engine = QQmlEngine()
+component = QQmlComponent(engine, QUrl.fromLocalFile(sys.argv[1])); obj = component.create()
+if obj is None: raise RuntimeError(str(component.errors()))
+result = obj.exercise()
+if result != 'ok': raise RuntimeError(result)
+'''
+        result = subprocess.run(['python3', '-c', script, str(ROOT / 'tests/qml/NotificationCardHarness.qml')],
+                                capture_output=True, text=True, env=env, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn('TypeError:', result.stderr)
+
     def test_todo_waits_for_confirmed_model_before_showing_change(self):
         env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QSG_RHI_BACKEND='software')
         probe = subprocess.run(['python3', '-c', 'from PySide6.QtGui import QGuiApplication'],

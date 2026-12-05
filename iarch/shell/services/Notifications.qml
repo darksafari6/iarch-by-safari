@@ -26,10 +26,24 @@ QtObject {
     readonly property var notifications: server.trackedNotifications.values
     readonly property var groups: Groups.group(Array.from(notifications))
     readonly property int count: notifications.length
+    function isCritical(notification) { return notification && notification.urgency === NotificationUrgency.Critical }
     function invoke(notification, action) {
         if (!actionsVisible || Array.from(notifications).indexOf(notification) < 0 ||
             Array.from(notification.actions).indexOf(action) < 0) return false
         action.invoke()
+        return true
+    }
+    // Validate against the live tracked model immediately before invocation;
+    // saved history is never treated as an invokable object.
+    function invokeById(notification, identifier) {
+        if (!actionsVisible || typeof identifier !== "string" || identifier.length > 200 ||
+                Array.from(notifications).indexOf(notification) < 0) return false
+        let action = Array.from(notification.actions).find(function(item) { return item && item.identifier === identifier })
+        return action ? invoke(notification, action) : false
+    }
+    function dismiss(notification) {
+        if (Array.from(notifications).indexOf(notification) < 0) return false
+        notification.dismiss()
         return true
     }
     function refreshOwner() {

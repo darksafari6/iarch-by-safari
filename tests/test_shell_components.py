@@ -52,6 +52,18 @@ class ComponentTests(unittest.TestCase):
         content = (ROOT / 'iarch/shell/services/SurfaceContent.qml').read_text()
         self.assertGreaterEqual(content.count('textFormat: Text.PlainText'), 2)
 
+    def test_notification_card_limits_action_and_image_sources(self):
+        card = (COMPONENTS / 'NotificationCard.qml').read_text()
+        art = (COMPONENTS / 'CoverArt.qml').read_text()
+        adapter = (ROOT / 'iarch/shell/services/Notifications.qml').read_text()
+        self.assertIn('root.actions.slice(0, 20)', card)
+        self.assertIn('signal actionRequested(string identifier)', card)
+        self.assertIn('allowNotificationProvider: root.variant !== "media"', card)
+        self.assertIn('property bool allowNotificationProvider: false', art)
+        self.assertIn('qsimage|qspixmap|icon', art)
+        self.assertIn('Array.from(notifications).indexOf(notification) < 0', adapter)
+        self.assertIn('function invokeById(notification, identifier)', adapter)
+
     def test_gallery_bootstraps_reference_without_enabling_the_session(self):
         gallery = (ROOT / 'iarch/shell/GalleryShell.qml').read_text()
         self.assertIn('themes: ["dynamic-reference"]', gallery)

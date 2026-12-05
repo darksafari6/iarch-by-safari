@@ -24,14 +24,19 @@ ShellRoot {
         preview: shell.preview
         services: ({clock: clock, battery: battery, network: network, audio: audio, media: media,
                     stats: stats, todo: todo, timer: timer, stopwatch: stopwatch, brightness: brightness, bluetooth: bluetooth,
-                    compositor: compositor, visualizer: visualizer, keyboard: keyboard, nightLight: nightLight})
+                    compositor: compositor, visualizer: visualizer, keyboard: keyboard, nightLight: nightLight,
+                    notifications: shell.notificationLoader.item})
         themeRuntime: runtimeObj
     }
     property var surfaceIpc: Services.SurfaceIpc { registry: registryObj }
     // Deliberately disabled unless explicitly opted in; shell switch remains guarded.
     property var notificationLoader: LazyLoader {
         active: !shell.preview && Quickshell.env("IARCH_ENABLE_NOTIFICATIONS") === "1"
-        Services.Notifications { helper: shell.repository ? shell.repository + "/iarch/cli/shell_notifications.py" : "" }
+        Services.Notifications {
+            helper: shell.repository ? shell.repository + "/iarch/cli/shell_notifications.py" : ""
+            actionsVisible: shell.shown("sidebar-right")
+            imagesVisible: shell.shown("sidebar-right")
+        }
     }
     property var stats: Services.Stats {
         id: stats

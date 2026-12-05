@@ -6,6 +6,13 @@ Rectangle {
     id: root
     // Only a local file may be passed. Never fetch remote album art implicitly.
     property url localSource: ""
+    // Notification image providers are local toolkit providers, not network URLs.
+    // Other uses remain restricted to file URLs by default.
+    property bool allowNotificationProvider: false
+    readonly property string safeSource: {
+        let url = String(localSource)
+        return url.startsWith("file://") || (allowNotificationProvider && /^image:\/\/(qsimage|qspixmap|icon)\//.test(url)) ? url : ""
+    }
     implicitWidth: 120
     implicitHeight: 120
     radius: Runtime.Theme.radiusMedium
@@ -18,7 +25,7 @@ Rectangle {
     }
     Image {
         anchors.fill: parent
-        source: String(root.localSource).startsWith("file://") ? root.localSource : ""
+        source: root.safeSource
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         visible: status === Image.Ready

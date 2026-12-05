@@ -288,3 +288,27 @@ keybind, legacy and gitlink gates passed. Actual screen-reader and store
 interaction remain **UNTESTED-LIVE**. Part 2 is still incomplete and Part 3 has
 not been started: the session shell remains guarded and the remaining work
 identified above has not been delivered.
+
+### Notification action and image view
+
+The pure `NotificationCard` can now display up to 20 actions and local images;
+`CoverArt` still rejects network URLs and permits only the toolkit's documented
+`qsimage`, `qspixmap` and `icon` image providers when explicitly opted in. A
+right-sidebar `NotificationList.qml` shows live notifications, dismisses only
+tracked objects, and validates action IDs against live tracked actions before
+invocation. The server advertises action/image support only while that consumer
+is visible; it remains opt-in and the session readiness guard is unchanged.
+Quickshell API names and local provider names were checked against pinned commit
+`9b0f339b19057f4731bf3b48293307d7ef241671`, `src/services/notifications/notification.hpp`,
+`src/services/notifications/notification.cpp`, `src/core/imageprovider.cpp`,
+`src/core/iconimageprovider.cpp` and `src/core/lazyloader.hpp`.
+
+Verification: 2,550 Python tests ran, 11 skipped; workflow shell, shellcheck,
+generator, schema, contrast, TOML, keybind, legacy and gitlink gates passed;
+changed QML and mock harnesses passed qmllint. Fake QML offscreen execution was
+skipped due to missing native graphics libraries. **UNTESTED-LIVE:** in a
+disposable session, check notification ownership, opening and closing the
+sidebar, image providers, urgent styling, actions and dismissal. Verify that
+remote URLs are not loaded and capability changes behave correctly for senders.
+The notification history is not a live action source. The guarded shell and
+other open checklist items still mean Part 2 is not complete.

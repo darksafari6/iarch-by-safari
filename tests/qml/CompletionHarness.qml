@@ -14,6 +14,10 @@ Item {
         onFinished: function(ok) { root.completions++; root.played = ok }
     }
     property var notifications: Services.Notifications { id: notificationAdapter; helper: "/fake/history" }
+    property int actionCount: 0
+    property int dismissCount: 0
+    property var fakeAction: QtObject { id: action; property string identifier: "open"; property string text: "Open"; function invoke() { root.actionCount++ } }
+    property var fakeNotification: QtObject { property var actions: [action]; function dismiss() { root.dismissCount++ } }
     property int captureCount: 0
     property int recordingCount: 0
     property bool captured: false
@@ -66,6 +70,12 @@ Item {
         soundAdapter.processObject.stdout.text = '{"played":true}'
         soundAdapter.processObject.running = false
         soundAdapter.processObject.exited(0, 0)
+        notificationAdapter.serverObject.trackedNotifications = {values: [root.fakeNotification]}
+        if (notificationAdapter.invokeById(root.fakeNotification, "open")) return "unadvertised action accepted"
+        notificationAdapter.actionsVisible = true
+        if (notificationAdapter.invokeById(root.fakeNotification, "unknown") || !notificationAdapter.invokeById(root.fakeNotification, "open")) return "action validation failed"
+        if (!notificationAdapter.dismiss(root.fakeNotification) || notificationAdapter.dismiss({})) return "notification dismissal validation failed"
+        if (root.actionCount !== 1 || root.dismissCount !== 1) return "notification action count wrong"
         notificationAdapter.queue = [{summary: "first"}, {summary: "second"}]
         notificationAdapter.drain()
         notificationAdapter.historyWriter.running = false

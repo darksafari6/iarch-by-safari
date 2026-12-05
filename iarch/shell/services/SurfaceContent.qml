@@ -93,6 +93,12 @@ Item {
             }
         }
         ServiceControls { width: parent.width; surfaceName: root.surfaceName; services: root.services }
+        NotificationList {
+            width: parent.width
+            visible: root.surfaceName === "sidebar-right" && !!root.services.notifications
+            height: visible ? implicitHeight : 0
+            service: root.services.notifications || null
+        }
         }
     }
 }

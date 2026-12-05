@@ -4,8 +4,9 @@ The pure QtQuick components in `iarch/shell/components/` use the shared defaults
 in `runtime/Theme.qml` and do not import shell-specific modules. Buttons expose
 standard Qt Quick Controls click, keyboard focus and accessibility behavior;
 `Segmented`, `CalendarMonth`, and `TodoList` emit selection signals rather than
-running session commands. `CoverArt` only accepts local file URLs; it never
-fetches an album image. `Spectrum` consumes supplied samples and does not run a
+running session commands. `CoverArt` accepts local file URLs and optionally the
+explicitly allowlisted local notification image providers; it never fetches a
+remote album image. `Spectrum` consumes supplied samples and does not run a
 visualizer. See `docs/SHELL-SERVICES.md` for the model and service boundaries.
 
 This library remains **in progress**: its theme runtime and motion helpers have not been verified in a live session. A pure QtQuick

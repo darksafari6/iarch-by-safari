@@ -482,3 +482,9 @@ qmllint uses synthetic Quickshell types, not a compositor, real bus or audio.
   succeeds, fails, and times out; ensure its check mark reflects the confirmed
   state. Navigate the calendar using a keyboard and screen reader and verify
   focused and selected dates are distinguishable.
+
+- **UNTESTED-LIVE (notification action/image consumer):** in a disposable session,
+  confirm sole notification ownership, open the right sidebar, send normal and
+  urgent notifications with local images and actions, invoke an action and
+  dismiss one. Close/reopen the sidebar and check capability transitions. Confirm
+  remote image URLs are never fetched and historical actions cannot be invoked.

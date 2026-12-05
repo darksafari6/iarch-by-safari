@@ -100,9 +100,11 @@ Live process and persistence behavior remain UNTESTED-LIVE.
 
 `Notifications.qml` is an opt-in experimental notification-server adapter,
 not a replacement for the running Classic server. It persists non-transient
-notifications privately and serializes writers, bounds the queue and history,
-and does not advertise image or action UI. It must not be enabled while Classic
-owns the notification bus; ownership handover and rendering are untested.
+notifications privately and serializes writers, and bounds the queue and history.
+When the right sidebar is visible, its notification view can show actions and
+local images and advertises those capabilities; while hidden they are not
+advertised. It must not be enabled while Classic owns the notification bus;
+ownership handover, capability changes, image providers and rendering are untested.
 `IARCH_ENABLE_NOTIFICATIONS=1` is a developer-only switch, not a readiness claim.
 
 `Visualizer.qml` reads bounded-shape Cava raw ASCII frames with a dedicated

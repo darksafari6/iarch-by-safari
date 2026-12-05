@@ -93,7 +93,10 @@ Window {
                 C.KeyboardKey { text: "A" }
                 C.CalendarMonth { }
                 C.TodoList { items: [{id: "one", text: "Example task", done: false}, {id: "two", text: "Completed task", done: true}] }
-                C.NotificationCard { title: "Notification"; body: "A regular notification" }
+                C.NotificationCard {
+                    title: "Notification"; body: "A regular notification"
+                    actions: [{identifier: "open", text: "Open"}, {identifier: "reply", text: "Reply"}]
+                }
                 C.NotificationCard { title: "Urgent"; body: "An urgent notification"; variant: "urgent" }
                 C.NotificationCard { title: "Track title"; body: "Artist"; variant: "media" }
                 C.WorkspaceDots { count: 5; current: 1; shape: "dots" }
