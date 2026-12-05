@@ -84,6 +84,7 @@ ShellRoot {
         id: bridgeObj
         helper: shell.repository ? shell.repository + "/iarch/cli/shell_projection.py" : ""
         runtime: runtimeObj
+        surfaceHost: shell.surfaceHost
     }
     property var startupTheme: Services.StartupTheme {
         helper: shell.repository ? shell.repository + "/iarch/cli/shell_projection.py" : ""

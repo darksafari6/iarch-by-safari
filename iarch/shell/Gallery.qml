@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import "components" as C
+import "components/motion" as Motion
 import "runtime" as Runtime
 
 Window {
@@ -15,6 +16,7 @@ Window {
     property var transitionRuntime: null
     property var themes: []
     property string error: ""
+    property bool showMotionSamples: true
     signal themeRequested(string themeId)
 
     ScrollView {
@@ -139,6 +141,34 @@ Window {
                 C.TodoList { items: [] }
                 C.Icon { name: "missing"; glyph: "?" }
                 C.Spectrum { samples: []; barCount: 7 }
+            }
+            Text { text: "Motion examples"; color: Runtime.Theme.text; font.family: Runtime.Theme.fontDisplay; font.pixelSize: 20 }
+            C.PillButton { text: root.showMotionSamples ? "Hide examples" : "Show examples"; onClicked: root.showMotionSamples = !root.showMotionSamples }
+            Flow {
+                width: parent.width - 40
+                spacing: Runtime.Theme.spacingLarge
+                Motion.SlideIn {
+                    width: 140; height: 56; shown: root.showMotionSamples; edge: "left"
+                    C.Chip { anchors.centerIn: parent; text: "Slide" }
+                }
+                Motion.ScaleIn {
+                    width: 140; height: 56; shown: root.showMotionSamples
+                    C.Chip { anchors.centerIn: parent; text: "Scale" }
+                }
+                Motion.CrossFade {
+                    width: 140; height: 56; shown: root.showMotionSamples
+                    C.Chip { anchors.centerIn: parent; text: "Cross-fade" }
+                }
+                Motion.ChamferReveal {
+                    width: 140; height: 56; shown: root.showMotionSamples; chamfer: Math.max(8, Runtime.Theme.chamfer)
+                    C.Chip { anchors.centerIn: parent; text: "Reveal" }
+                }
+                Motion.Stagger {
+                    width: 140; height: 56; shown: root.showMotionSamples; index: 2
+                    C.Chip { anchors.centerIn: parent; text: "Stagger" }
+                }
+                Motion.ShimmerLoading { active: root.showMotionSamples }
+                Motion.NumberRoll { value: root.showMotionSamples ? 100 : 0; decimals: 0 }
             }
         }
     }

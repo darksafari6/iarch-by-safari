@@ -441,3 +441,21 @@ notification owner, IPC and visible bar, and test rollback after a forced IPC
 failure. The production readiness guard is retained: these observations cannot
 prove actual window creation, and the remaining Part 2 implementation gaps in
 the checklist are not resolved by IPC readiness alone.
+
+### Latest implementation work (UNTESTED-LIVE)
+
+The gallery now includes interactive examples of several motion helpers and
+Spectrum uses the quality-aware smoothing helper. Cava now selects separate
+10, 24, 40 or 60 fps configurations for the effective quality, and restarts its
+child when the quality changes. Surface IPC can report whether a loader's
+backing window is visible; theme IPC exposes a separate sessionReady probe for
+an accepted theme and at least one visible backing window. That probe is
+informational and is not compositor-frame verification or a substitute for
+the existing guarded handoff. The session entry remains guarded and Dynamic
+remains opt-in and disabled by default.
+
+No tests or lint were run in this batch, as requested. In a disposable
+Hyprland session, exercise gallery motion and reduced motion, change quality
+while Cava is active, hide and reopen its consumer, and inspect the mapped and
+sessionReady IPC results against the actual compositor windows. These changes
+do not complete the unchecked Part 2 tasks or establish production readiness.

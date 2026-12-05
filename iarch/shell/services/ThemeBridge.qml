@@ -7,6 +7,7 @@ QtObject {
     id: root
     property string helper: ""
     property var runtime: null
+    property var surfaceHost: null
     property int sequence: 0
     property string token: ""
     property string requestedId: ""
@@ -109,6 +110,9 @@ QtObject {
         // Reachability alone does not imply the selected pack has loaded.
         function ping(): bool { return root.runtime !== null && root.runtime.ready && root.helper !== "" }
         function current(): string { return root.runtime && root.runtime.ready ? root.runtime.activeId : "" }
+        // A backing window is not proof of a displayed compositor frame, but
+        // distinguishes theme acceptance from a shell with no open window.
+        function sessionReady(): bool { return root.runtime !== null && root.runtime.ready && root.helper !== "" && root.surfaceHost !== null && root.surfaceHost.anyMapped() }
         // Returns whether a reload was queued; status remains observable by IPC.
         function reload(): bool { return root.reload() }
     }

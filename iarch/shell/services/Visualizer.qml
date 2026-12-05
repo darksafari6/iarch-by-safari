@@ -16,17 +16,30 @@ QtObject {
     property bool awaitingStart: false
     property bool stoppingForInactivity: false
     property real lastFrame: 0
+    property string startedConfig: ""
+    readonly property string effectiveConfig: configPath.replace(/cava\.ini$/, "cava-" + Runtime.Theme.quality + ".ini")
     function start() {
         if (!active || !configPath || process.running || stoppingForInactivity || awaitingStart) return
         awaitingStart = true
-        process.command = ["cava", "-p", configPath]
+        startedConfig = effectiveConfig
+        process.command = ["cava", "-p", startedConfig]
         process.running = true
+    }
+    onEffectiveConfigChanged: {
+        if (active && !process.running && !awaitingStart && !stoppingForInactivity) { start(); return }
+        if (!active || !process.running || stoppingForInactivity || startedConfig === effectiveConfig) return
+        // Restart only after the previous child exits; a quality change must not
+        // leave two capture processes alive or keep an expensive old rate.
+        stoppingForInactivity = true
+        awaitingStart = false
+        available = false
+        process.running = false
     }
     onActiveChanged: {
         if (active) start()
         else {
             awaitingStart = false
-            stoppingForInactivity = process.running
+            stoppingForInactivity = stoppingForInactivity || process.running
             process.running = false
             available = false; samples = []
         }

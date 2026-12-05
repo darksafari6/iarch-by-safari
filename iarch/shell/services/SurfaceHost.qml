@@ -24,6 +24,20 @@ QtObject {
                        dock: root.dockLoader, osk: root.oskLoader}
         return !!(Object.prototype.hasOwnProperty.call(loaders, name) && shown(name) && loaders[name].active)
     }
+    function mapped(name) {
+        if (!loaded(name)) return false
+        let loaders = {bar: root.barLoader, overview: root.overviewLoader,
+                       "sidebar-right": root.sidebar_rightLoader, "sidebar-left": root.sidebar_leftLoader,
+                       dock: root.dockLoader, osk: root.oskLoader}
+        if (!loaders[name]) return false
+        let window = loaders[name].item
+        // Backing-window visibility is stronger than a logical loader state,
+        // but is not proof of a rendered frame or compositor presentation.
+        return !!window && window.backingWindowVisible === true
+    }
+    function anyMapped() {
+        return ["bar", "overview", "sidebar-right", "sidebar-left", "dock", "osk"].some(function(name) { return root.mapped(name) })
+    }
     property var barLoader: LazyLoader {
         activeAsync: !!root.shown("bar")
         SurfaceWindow { surfaceName: "bar"; configuration: root.configuration("bar"); registry: root.registry; services: root.services; preview: root.preview; themeRuntime: root.themeRuntime }

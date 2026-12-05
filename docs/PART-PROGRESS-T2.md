@@ -64,3 +64,7 @@ implemented and verified as described in the report.
 - Handoff now checks explicit IPC readiness and validates standalone startup's
   selected pack before stopping Classic; fake fault-injection coverage passes.
   Live window readiness remains unverified and the production guard is retained.
+
+- Added quality-specific Cava rates, spectrum smoothing, motion examples, and
+  informational backing-window readiness probes. No tests run in this batch;
+  production guard and unchecked tasks remain unchanged (UNTESTED-LIVE).
