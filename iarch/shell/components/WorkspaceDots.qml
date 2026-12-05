@@ -33,10 +33,21 @@ Item {
                 height: width
                 radius: height / 2
                 color: selected ? Runtime.Theme.accent : Runtime.Theme.outline
+                activeFocusOnTab: true
+                border.width: activeFocus ? 2 : 0
+                border.color: Runtime.Theme.text
                 Accessible.role: Accessible.Button
                 Accessible.name: "Workspace " + (index + 1)
+                Accessible.checkable: true
+                Accessible.checked: selected
+                Keys.onPressed: function(event) {
+                    if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                        root.selected(dot.index)
+                        event.accepted = true
+                    }
+                }
                 Text { anchors.centerIn: parent; text: dot.index + 1; color: dot.selected ? Runtime.Theme.accentForeground : Runtime.Theme.text; font.family: Runtime.Theme.fontUi; font.pixelSize: 8 }
-                MouseArea { anchors.fill: parent; onClicked: root.selected(dot.index) }
+                MouseArea { anchors.fill: parent; onClicked: { dot.forceActiveFocus(); root.selected(dot.index) } }
             }
         }
     }

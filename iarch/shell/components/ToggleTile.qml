@@ -15,5 +15,5 @@ AbstractButton {
     implicitHeight: 58
     Accessible.name: label
     contentItem: Text { leftPadding: 12; rightPadding: 12; textFormat: Text.PlainText; text: root.iconText + "  " + root.label + (root.showChevron ? "  ›" : ""); color: root.checked ? Runtime.Theme.accentForeground : Runtime.Theme.text; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; font.family: Runtime.Theme.fontUi }
-    background: Rectangle { radius: Runtime.Theme.radiusMedium; color: root.checked ? Runtime.Theme.accent : Runtime.Theme.surface; border.width: root.activeFocus ? 2 : 1; border.color: root.activeFocus ? Runtime.Theme.accent : Runtime.Theme.outline }
+    background: Rectangle { radius: Runtime.Theme.radiusMedium; color: root.checked ? Runtime.Theme.accent : Runtime.Theme.surface; border.width: root.activeFocus ? 2 : 1; border.color: root.activeFocus || (root.enabled && root.hovered) ? Runtime.Theme.accent : Runtime.Theme.outline }
 }

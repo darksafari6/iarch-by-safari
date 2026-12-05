@@ -15,8 +15,10 @@ FocusScope {
     signal specialRequested()
     implicitWidth: row.implicitWidth + (style === "pill-group" ? 12 : 0)
     implicitHeight: Math.max(36, row.implicitHeight + 8)
+    activeFocusOnTab: true
     Accessible.role: Accessible.Grouping
     Accessible.name: "Workspaces"
+    Accessible.description: "Use arrow keys to request a workspace"
     Keys.onLeftPressed: function(event) { let next = Workspaces.step(root.current, -1); if (next !== null) root.workspaceRequested(next); event.accepted = true }
     Keys.onRightPressed: function(event) { let next = Workspaces.step(root.current, 1); if (next !== null) root.workspaceRequested(next); event.accepted = true }
 
@@ -24,8 +26,8 @@ FocusScope {
         anchors.fill: parent
         radius: height / 2
         color: root.style === "pill-group" ? Runtime.Theme.surface : "transparent"
-        border.width: root.style === "pill-group" ? 1 : 0
-        border.color: Runtime.Theme.outline
+        border.width: root.activeFocus ? 2 : root.style === "pill-group" ? 1 : 0
+        border.color: root.activeFocus ? Runtime.Theme.accent : Runtime.Theme.outline
     }
     Row {
         id: row

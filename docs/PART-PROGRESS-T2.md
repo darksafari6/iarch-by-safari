@@ -91,3 +91,7 @@ implemented and verified as described in the report.
 - Added a visible-backing-window prerequisite around Dynamic handoff and
   serialized cancelled network/stats samples. No tests run; UNTESTED-LIVE.
   The session guard and open checklist items remain.
+
+- Added a safe edge fallback for center-positioned bars, keyboard-accessible
+  workspace controls and gallery hover/tooltip improvements. No tests run;
+  UNTESTED-LIVE.

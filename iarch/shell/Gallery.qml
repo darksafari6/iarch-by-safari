@@ -186,5 +186,5 @@ Window {
     Connections { target: root.transitionRuntime; function onTransitionRequested(style, previousBackground) { transition.play(style, previousBackground) } }
     C.ContextMenu { id: menu; MenuItem { text: "Example" } }
     C.Dialog { id: dialog; title: "Example dialog"; standardButtons: Dialog.Ok | Dialog.Cancel }
-    C.Tooltip { id: tip; text: "Example tooltip" }
+    C.Tooltip { id: tip; parent: tooltipButton; text: "Example tooltip"; x: 0; y: -implicitHeight }
 }

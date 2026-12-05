@@ -22,6 +22,6 @@ Button {
         radius: height / 2
         color: root.down ? Runtime.Theme.outline : Runtime.Theme.surface
         border.width: root.activeFocus ? 2 : 1
-        border.color: root.activeFocus ? Runtime.Theme.accent : Runtime.Theme.outline
+        border.color: root.activeFocus || (root.enabled && root.hovered) ? Runtime.Theme.accent : Runtime.Theme.outline
     }
 }

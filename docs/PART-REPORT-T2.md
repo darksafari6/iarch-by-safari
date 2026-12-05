@@ -541,3 +541,14 @@ successful handoff, missing bar, window timeout, lost notification ownership,
 transaction rollback, and rapid sidebar hide/reopen during sampling. All of
 these changes are **UNTESTED-LIVE**. The startup guard remains; this work does
 not establish that the incomplete Part 2 acceptance criteria are met.
+
+### Window placement and component accessibility (UNTESTED-LIVE)
+
+A bar configured with the `center` position now uses the top edge for layer-shell
+reservation and entrance motion; other positions retain their requested edge.
+Workspace dots can be activated with keyboard focus, the workspace indicator is
+reachable by Tab and exposes an arrow-key hint, and buttons show hover feedback.
+The gallery tooltip is anchored to its trigger. No tests or lint were run per the
+user's instruction. Check layer placement, focus, screen-reader announcements and
+pointer/keyboard interaction in a disposable compositor session. The startup
+guard and remaining Part 2 checklist are unchanged.
