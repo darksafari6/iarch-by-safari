@@ -601,3 +601,13 @@ the theme changes. This makes the shape mappings affect the runtime rather than
 only being exposed as metadata. No tests or lint were run per user instruction;
 compare shape changes while swapping valid themes in a disposable gallery and
 preview. Part 2 is not claimed complete and startup remains guarded.
+
+### Pack-driven spectrum geometry (UNTESTED-LIVE)
+
+The closed theme manifest now optionally accepts a bounded spectrum bar count
+and a declared layout spacing tier. The Python projection resolves those values,
+the QML validator accepts both current and older projections, and the Spectrum
+component consumes them with a geometry-safe spacing clamp. Existing manifests
+retain defaults. No tests or lint were run per user instruction. Check old and
+new pack validation, live theme switching and all bar counts in the gallery and
+preview. The startup guard remains and Part 2 is not claimed complete.

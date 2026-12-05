@@ -29,7 +29,7 @@ QtObject {
                         dock: {duration: "normal", style: "fade"}, osk: {duration: "normal", style: "fade"}},
         variants: {bar: "default", overview: "default", "sidebar-right": "default", "sidebar-left": "default", dock: "default", osk: "default"},
         sounds: {notification: {enabled: false, volume: 0}, volume: {enabled: false, volume: 0}, switch: {enabled: false, volume: 0}},
-        surfaceStyle: "solid", quality: "balanced", reduceMotion: false
+        surfaceStyle: "solid", quality: "balanced", spectrum: {bars: 24, spacing: 4}, reduceMotion: false
     })
     // Writable properties are required by QML Behavior; token bindings remain
     // the source of their targets. Callers should treat them as read-only.
@@ -101,6 +101,8 @@ QtObject {
     readonly property bool shadowsEnabled: qualityPolicy.shadows
     readonly property bool shadersEnabled: qualityPolicy.shaders
     readonly property int spectrumFps: qualityPolicy.spectrumFps
+    readonly property int spectrumBars: tokens.spectrum ? tokens.spectrum.bars : 24
+    readonly property int spectrumSpacing: tokens.spectrum ? tokens.spectrum.spacing : spacingSmall
     readonly property real animationScale: qualityPolicy.animationScale
     // The accessibility preference always wins over a pack's setting.
     readonly property bool reduceMotion: tokens.reduceMotion || systemReduceMotion

@@ -110,3 +110,6 @@ implemented and verified as described in the report.
 
 - Connected per-component shape tiers to shared controls and surfaces while
   retaining explicit round/pill variants. No tests run; UNTESTED-LIVE.
+
+- Implemented optional, schema-validated pack spectrum geometry with legacy
+  defaults and a bounded renderer. No tests run; UNTESTED-LIVE.

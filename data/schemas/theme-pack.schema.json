@@ -197,6 +197,16 @@
         }
       }
     },
+    "visualizer": {
+      "type": "object",
+      "description": "Optional spectrum geometry; absent values use the shell defaults. Spacing names a layout size token.",
+      "required": ["bar_count", "spacing"],
+      "additionalProperties": false,
+      "properties": {
+        "bar_count": {"type": "integer", "minimum": 1, "maximum": 32},
+        "spacing": {"enum": ["small", "medium", "large"]}
+      }
+    },
     "surfaceStyle": {
       "enum": [
         "solid",

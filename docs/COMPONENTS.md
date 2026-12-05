@@ -45,3 +45,12 @@ results. Gallery rendering and interaction remain UNTESTED-LIVE.
 its caller supplies an updated model; this avoids presenting a failed write as
 saved. Calendar day controls expose their complete date, selected state and
 focus border. Native Qt and screen-reader behavior are UNTESTED-LIVE.
+
+### Spectrum geometry
+
+A dynamic pack may optionally set `visualizer` in its manifest, for example
+`{"bar_count": 24, "spacing": "small"}`. The count is restricted to 1–32
+(the capture stream has 32 bands); spacing references one of the pack's
+validated layout size tiers. Older packs omit it and retain 24 bars with small
+spacing. A gallery or caller may still override the component properties. Geometry
+and runtime theme switching remain **UNTESTED-LIVE**.

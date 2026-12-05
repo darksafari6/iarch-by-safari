@@ -108,6 +108,8 @@ class ThemeRuntime:
                                   'volume': event['volume'] if self._theme['user_overrides']['volume'] is None else self._theme['user_overrides']['volume']}
                            for name, event in self._theme['sounds']['events'].items()},
                 'surfaceStyle': theme['surfaceStyle'], 'quality': quality,
+                'spectrum': {'bars': theme.get('visualizer', {}).get('bar_count', 24),
+                             'spacing': sizes[theme.get('visualizer', {}).get('spacing', 'small')]},
                 'reduceMotion': reduce_motion}
 
     def set_surface(self, name, action):
