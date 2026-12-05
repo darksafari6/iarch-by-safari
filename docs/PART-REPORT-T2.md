@@ -345,3 +345,17 @@ it passed in isolation on retry. Offscreen Qt tests remain skipped, not passed.
 doctor warnings, and the gallery states in a disposable compositor session.
 The readiness guard remains necessary: the session skeleton and remaining
 unchecked tasks are not complete.
+
+### Sample serialization
+
+Stats and network adapters now refuse a second sample while an earlier process
+is still awaiting its exit signal, even if `running` has already become false.
+Hiding a consumer clears availability so stale measurements are not presented
+as current when it reopens. The visualizer also refuses a duplicate startup
+while it is awaiting its process start. Fake-QML ordering coverage was extended;
+its runtime execution remains skipped without native Qt libraries. Changed QML
+passed qmllint; the full suite ran 2,552 tests with 12 skipped and the generator,
+schema, contrast, TOML, keybind, legacy and gitlink workflow gates passed.
+**UNTESTED-LIVE:** repeatedly hide and reopen the sidebar and dock while the
+helpers finish, and confirm one process per service and fresh samples on reopen.
+The session shell remains guarded and Part 2 is not complete.

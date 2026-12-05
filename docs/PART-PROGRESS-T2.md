@@ -48,3 +48,6 @@ implemented and verified as described in the report.
 
 - Added per-surface entrance transitions with quality/reduced-motion fallback;
   offscreen execution remains skipped here, and exit animations are not provided.
+
+- Serialized overlapping stats/network requests and prevented duplicate
+  visualizer startup; see report for tests and UNTESTED-LIVE checks.

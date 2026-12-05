@@ -20,7 +20,7 @@ QtObject {
     property var previous: null
     property int interval: 5000
     function refresh() {
-        if (active && helper && !reader.running) {
+        if (active && helper && !inFlight && !reader.running) {
             reader.command = ["python3", helper]
             requestId += 1
             inFlight = true
@@ -31,7 +31,7 @@ QtObject {
     onActiveChanged: {
         if (active && !helper) { available = false; error = "Network helper is unavailable" }
         else if (active) refresh()
-        else { inFlight = false; timeout.stop(); reader.running = false; previous = null; receivedPerSecond = 0; transmittedPerSecond = 0 }
+        else { inFlight = false; timeout.stop(); reader.running = false; available = false; previous = null; receivedPerSecond = 0; transmittedPerSecond = 0 }
     }
     property Timer timer: Timer {
         interval: Math.max(1000, root.interval)

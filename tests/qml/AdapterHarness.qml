@@ -80,7 +80,10 @@ Item {
 
         stats.active = true
         stats.process.stdout.text = '{"cpu":[100,50],"memory":null,"disk":null,"temperature":null,"errors":{}}'
-        stats.process.exited(0, 0); stats.process.running = false
+        let statsRequest = stats.requestId
+        stats.process.running = false; stats.refresh()
+        if (stats.requestId !== statsRequest || stats.process.running) return "statistics request replaced before exit"
+        stats.process.exited(0, 0)
         if (!stats.available || stats.cpuPercent !== -1) return "first statistics sample failed"
         stats.refresh()
         stats.process.stdout.text = '{"cpu":[200,75],"memory":null,"disk":null,"temperature":null,"errors":{}}'
@@ -99,7 +102,10 @@ Item {
 
         network.active = true
         network.process.stdout.text = '{"timestamp":1,"interfaces":{"wlan0":{"rx":100,"tx":200}},"networks":[{"active":true,"ssid":"Home","signal":70}],"available":true,"error":null}'
-        network.process.exited(0, 0); network.process.running = false
+        let networkRequest = network.requestId
+        network.process.running = false; network.refresh()
+        if (network.requestId !== networkRequest || network.process.running) return "network request replaced before exit"
+        network.process.exited(0, 0)
         if (!network.available || network.ssid !== "Home") return "network sample failed"
         network.refresh()
         network.process.stdout.text = '{"timestamp":3,"interfaces":{"wlan0":{"rx":300,"tx":260}},"networks":[],"available":true,"error":null}'

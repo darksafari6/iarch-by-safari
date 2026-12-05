@@ -17,7 +17,7 @@ QtObject {
     property real cpuPercent: -1
     property int interval: 3000
     function refresh() {
-        if (active && helper && !reader.running) {
+        if (active && helper && !inFlight && !reader.running) {
             reader.command = ["python3", helper]
             requestId += 1
             inFlight = true
@@ -28,7 +28,7 @@ QtObject {
     onActiveChanged: {
         if (active && !helper) { available = false; error = "Statistics helper is unavailable" }
         else if (active) refresh()
-        else { inFlight = false; timeout.stop(); reader.running = false; previousCpu = null; cpuPercent = -1 }
+        else { inFlight = false; timeout.stop(); reader.running = false; available = false; previousCpu = null; cpuPercent = -1 }
     }
     property Timer timer: Timer {
         interval: Math.max(1000, root.interval)

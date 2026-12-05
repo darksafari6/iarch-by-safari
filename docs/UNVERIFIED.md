@@ -498,3 +498,8 @@ qmllint uses synthetic Quickshell types, not a compositor, real bus or audio.
   before initial validation, true after a valid bundle and remains consistent
   when a bad bundle is rejected. Inspect doctor warnings and pressed/disabled
   gallery states on a disposable desktop.
+
+- **UNTESTED-LIVE (stats/network sample ordering):** while the right sidebar is
+  visible, exercise delayed stats/network helpers and rapid hide/reopen. Verify
+  a previous exit cannot replace a current sample, no stale state appears on
+  reopen, and no duplicate visualizer process appears after reopening the dock.

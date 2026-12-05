@@ -141,6 +141,9 @@ class ComponentTests(unittest.TestCase):
             self.assertIn('interval: 15000' if name != 'ThemeBridge.qml' else 'interval: 10000', text)
             self.assertIn('Qt.callLater', text)
             self.assertIn('onExited:', text)
+            if name != 'ThemeBridge.qml':
+                self.assertIn('!inFlight && !reader.running', text)
+                self.assertIn('reader.running = false; available = false;', text)
         for name in ('Sounds.qml', 'Notifications.qml'):
             self.assertIn('Qt.callLater', (services / name).read_text())
         notifications = (services / 'Notifications.qml').read_text()

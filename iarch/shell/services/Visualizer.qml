@@ -17,7 +17,7 @@ QtObject {
     property bool stoppingForInactivity: false
     property real lastFrame: 0
     function start() {
-        if (!active || !configPath || process.running || stoppingForInactivity) return
+        if (!active || !configPath || process.running || stoppingForInactivity || awaitingStart) return
         awaitingStart = true
         process.command = ["cava", "-p", configPath]
         process.running = true
