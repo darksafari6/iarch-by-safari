@@ -25,7 +25,11 @@ for(const s of ['1;2','1;2;1001','-1;0;0','1;bad;0']) if(p.parse(s,3,1000)!==nul
     def test_cava_is_argument_list_and_disabled_when_hidden(self):
         qml = (ROOT / 'iarch/shell/services/Visualizer.qml').read_text()
         config = (ROOT / 'iarch/shell/services/cava.ini').read_text()
-        self.assertIn('["cava", "-p", configPath]', qml)
+        # The command names the quality-resolved config inside a real argument
+        # list. It was written against `configPath` before the quality switch
+        # existed; the property under test -- an argument list, not a shell
+        # string, with the resolved path -- is unchanged.
+        self.assertIn('process.command = ["cava", "-p", startedConfig]', qml)
         self.assertIn('process.running = false', qml)
         self.assertIn('data_format = ascii', config)
         self.assertIn('raw_target = /dev/stdout', config)

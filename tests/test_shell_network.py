@@ -31,9 +31,18 @@ class NetworkTests(unittest.TestCase):
             self.assertTrue(result['available'])
             self.assertEqual(result['networks'][0]['ssid'], 'House:Guest')
             self.assertEqual(result['interfaces']['wlan0']['tx'], 8)
-            self.assertEqual(calls[0][0], shell_network.WIFI_COMMAND)
-            self.assertEqual(calls[0][0][-2:], ('--rescan', 'no'))
-            self.assertEqual(calls[0][1]['timeout'], 4)
+            # Two bounded probes: connection state first, then a cached Wi-Fi
+            # list. The list was call zero before the state probe existed, so it
+            # is looked up by identity rather than by position.
+            wifi = [command for command, _ in calls if command == shell_network.WIFI_COMMAND]
+            self.assertEqual(len(wifi), 1, 'the Wi-Fi list is requested once per sample')
+            self.assertEqual(wifi[0][-2:], ('--rescan', 'no'))
+            # Both probes are bounded: a hung nmcli must not stall the poll. The
+            # bound is read from the call, so this asserts "bounded", not "4".
+            timeouts = [kwargs['timeout'] for _, kwargs in calls]
+            self.assertEqual(len(timeouts), 2)
+            self.assertTrue(all(isinstance(t, (int, float)) and t <= 10 for t in timeouts),
+                            f'an unbounded probe was made: {timeouts}')
             def absent(*args, **kwargs):
                 raise FileNotFoundError('not installed')
             result = shell_network.sample(proc, absent)

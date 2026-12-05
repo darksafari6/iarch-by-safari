@@ -45,6 +45,16 @@ DEFAULT_BINARIES: Tuple[str, ...] = (
     "pgrep", "hyprctl", "noctalia", "quickshell", "dbus-send", "notify-send",
 )
 
+#: The IPC functions whose declared return type is ``bool``. Production code reads
+#: the reply with ``strip().lower() == "true"``, so these answer ``true`` and every
+#: other function keeps answering ``ok``. ``tests/test_shell_session_fake.py``
+#: compares this set with the signatures in the QML, so a new boolean function
+#: cannot be added without the stand-in learning about it.
+BOOLEAN_IPC_FUNCTIONS: Tuple[str, ...] = (
+    "sessionReady", "commit", "hello", "ping", "reload", "mapped",
+    "toggle", "open", "close",
+)
+
 #: Spawn policies: ``appears`` is a process the table then shows, ``invisible`` is a
 #: pid that was returned but never shows up (an engine that starts and dies), and
 #: ``fails`` is a spawn that returns no pid at all.
@@ -146,6 +156,13 @@ class FakeSession:
             if not self.ipc_ok:
                 return Answer(args, 1, "", "no such target")
             if args[-1] == 'ping':
+                return Answer(args, 0, "true\n", "")
+            # Boolean functions: the production code compares the reply to
+            # "true" and reads anything else as "no", so a stand-in that
+            # answered "ok" here made 12 tests agree with a shell that never
+            # reported itself ready. The functions and their declared return
+            # types are in ThemeBridge.qml and SurfaceIpc.qml.
+            if args[-1] in BOOLEAN_IPC_FUNCTIONS:
                 return Answer(args, 0, "true\n", "")
             return Answer(args, 0, "ok\n", "")
         return Answer(args, 0, "", "")

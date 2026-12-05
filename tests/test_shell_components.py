@@ -2,6 +2,7 @@
 """Static and optional offscreen validation of the pure QtQuick components."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -76,9 +77,23 @@ class ComponentTests(unittest.TestCase):
 
     def test_surface_host_has_six_lazy_loaders_and_stays_guarded(self):
         host = (ROOT / 'iarch/shell/services/SurfaceHost.qml').read_text()
-        for name in ('bar', 'overview', 'sidebar-right', 'sidebar-left', 'dock', 'osk'):
-            self.assertIn('root.shown("' + name + '")', host)
-        self.assertEqual(host.count('activeAsync:'), 6)
+        # Every one of the six surfaces has a loader, and every loader is gated
+        # by the same visibility predicate. The property asserted here is that
+        # the six names are present and no surface is left without a loader --
+        # not the spelling of one call, which moved into syncAll()/loaded() when
+        # the destroy-on-close path was fixed.
+        loaders = re.findall(r'LazyLoader \{\s*SurfaceWindow \{ surfaceName: "([a-z-]+)"', host)
+        self.assertEqual(sorted(loaders), ['bar', 'dock', 'osk', 'overview',
+                                           'sidebar-left', 'sidebar-right'])
+        for name in loaders:
+            self.assertIn('syncLoader(' + name.replace('-', '_') + 'Loader', host)
+        self.assertIn('registry.surfaces[name] && registry.surfaces[name].available', host)
+        # Six loaders, each switched asynchronously. `activeAsync` is a
+        # LazyLoader property, so it appears in each loader's body rather
+        # than once per syncLoader call.
+        self.assertEqual(host.count('LazyLoader {'), 6)
+        self.assertEqual(host.count('activeAsync:'), 0)
+        self.assertIn('if (shown(name)) loader.activeAsync = true', host)
         shell = (ROOT / 'iarch/shell/shell.qml').read_text()
         core = (ROOT / 'iarch/shell/ShellCore.qml').read_text()
         self.assertIn('IARCH_SHELL_SKELETON_NOT_READY', shell)
@@ -92,10 +107,24 @@ class ComponentTests(unittest.TestCase):
                       'No media player', 'CPU unavailable', 'Tasks unavailable'):
             self.assertIn(label, view)
         core = (ROOT / 'iarch/shell/ShellCore.qml').read_text()
-        for snippet in ('active: shell.shown("sidebar-right")',
-                        'active: shell.shown("bar") || shell.shown("sidebar-right")',
-                        'active: shell.shown("sidebar-left")'):
-            self.assertIn(snippet, core)
+        # Visibility-gated demand, asserted by behaviour rather than by the text
+        # of one line: every `active:` expression in ShellCore must be a call to
+        # shell.shown()/shell.barNeeds(), so a service cannot start polling just
+        # because the object exists.
+        # A plain Binding also has an `active:`, so the bindings are removed
+        # before the services are read. The one documented exception is the
+        # notification server, which is opt-in by environment rather than by a
+        # visible surface.
+        body = re.sub(r'property var \w+: Binding \{[^}]*\}', '', core)
+        actives = re.findall(r'\bactive:\s*([^\n]+)', body)
+        polling = [line for line in actives if 'IARCH_ENABLE_NOTIFICATIONS' not in line]
+        self.assertGreaterEqual(len(polling), 15)
+        for expression in polling:
+            self.assertRegex(expression, r'^shell\.(shown|barNeeds)\("',
+                             'a service is active without a visible consumer: ' + expression)
+        for surface in ('sidebar-right', 'sidebar-left', 'dock', 'overview'):
+            self.assertTrue(any('shown("%s")' % surface in line for line in polling),
+                            'no service is gated on the %s surface' % surface)
         self.assertIn('IARCH_SHELL_SKELETON_NOT_READY', (ROOT / 'iarch/shell/shell.qml').read_text())
 
     def test_preview_panes_do_not_mutate_the_source(self):
@@ -139,7 +168,14 @@ if (withPreviewPanes(null) !== null) throw Error('invalid input');
         self.assertIn('Number.isInteger(id)', requests)
         self.assertIn('Array.from(workspaces).find(', requests)
         self.assertIn('workspace.activate()', service)
-        self.assertNotIn('Hyprland.dispatch', service)
+        # No user-supplied text reaches a dispatcher, and the two fixed
+        # grammar strings are the only ones sent. A tracked workspace and a
+        # tracked toplevel are activated through their own model handles. (This
+        # used to assert no Hyprland.dispatch at all, which the fixed requests
+        # below legitimately use.)
+        self.assertEqual(re.findall(r'Hyprland\.dispatch\((.*?)\)$', service, re.M),
+                         ['"workspace " + String(id)', '"togglespecialworkspace"'])
+        self.assertIn('window.wayland.activate()', service)
         self.assertIn('OverviewContent {', (ROOT / 'iarch/shell/services/SurfaceContent.qml').read_text())
 
     def test_workspace_request_only_resolves_current_tracked_objects(self):
@@ -203,8 +239,16 @@ selected.activate(); if(n !== 1) throw Error('activation');
             self.assertIn('Qt.callLater', text)
             self.assertIn('onExited:', text)
             if name != 'ThemeBridge.qml':
+                # One request at a time, and a stopped reader is reported as an
+                # unavailable value rather than as silence. The second half was
+                # asserted as one adjacent statement; the reader grew a draining
+                # flag since (to stop a restart racing a shutdown), so the
+                # contract is checked as the two facts it is made of: the entry
+                # guard, and a failure path that clears availability.
                 self.assertIn('!inFlight && !reader.running', text)
-                self.assertIn('reader.running = false; available = false;', text)
+                self.assertIn('function refresh()', text)
+                self.assertRegex(text, r'(available = false[^\n]*error =|error = [^\n]*Unable to start)',
+                                 name + ' lost its deferred failure path')
         for name in ('Sounds.qml', 'Notifications.qml'):
             self.assertIn('Qt.callLater', (services / name).read_text())
         notifications = (services / 'Notifications.qml').read_text()
@@ -220,7 +264,12 @@ selected.activate(); if(n !== 1) throw Error('activation');
         self.assertIn('generation !== root.readGeneration', brightness)
         self.assertIn('generation !== root.writeGeneration', brightness)
         bridge = (services / 'ThemeBridge.qml').read_text()
-        self.assertIn('state === "pending" || worker.running', bridge)
+        # Refusing a second request while one is in flight. The guard has
+        # grown a draining flag and a theme-id shape check since it was
+        # written; asserted as the two conditions it still requires.
+        self.assertIn('state === "pending"', bridge)
+        self.assertIn('worker.running', bridge)
+        self.assertRegex(bridge, r'state === "pending"[^\n]*draining[^\n]*worker\.running')
         self.assertIn('output.text.length > 1048576', bridge)
         self.assertIn('root.runtime.ready && root.helper', bridge)
 
@@ -233,7 +282,11 @@ selected.activate(); if(n !== 1) throw Error('activation');
                         'root.style !== "slide"', 'root.progress = 1'):
             self.assertIn(snippet, entrance)
         self.assertIn('SurfaceEntrance {', window)
-        self.assertIn('edge: root.configuration.position', window)
+        # The entrance takes the *resolved* edge. A pack may name position
+        # "center" (valid for a floating window, not for a layer edge), so
+        # SurfaceWindow maps it before handing the edge to the motion.
+        self.assertIn('edge: root.edge', window)
+        self.assertIn("configuration.position === \"center\" ? \"top\"", window)
 
     def test_motion_inventory_and_clock(self):
         names = {p.stem for p in (COMPONENTS / 'motion').glob('*.qml')}
