@@ -510,3 +510,17 @@ show accepted store data rather than assuming a request succeeded. No tests or
 lint were run per user instruction. Check task editing, notification ownership
 refresh and polling visibility in a disposable session. The production startup
 guard and unchecked Part 2 work remain in place.
+
+### Theme and media lifecycle refinements (UNTESTED-LIVE)
+
+The registry now displays a newly enabled bar when the previous theme had it
+disabled, while retaining user visibility choices for surfaces that remain
+enabled. A timed-out theme projection process must exit before its IPC worker
+accepts another request, preventing its late result from being treated as the
+next request; if the process never emits an exit after cancellation, the worker
+fails closed until shell restart. The media card offers an explicit preferred
+player when multiple players exist, and spectrum spacing uses the theme token.
+No tests or lint were run per user instruction. In a disposable session, switch
+between themes with different enabled surfaces, force a projection timeout and
+retry after the child exits, and select between multiple MPRIS players. These
+changes are UNTESTED-LIVE; the production guard and open checklist items remain.

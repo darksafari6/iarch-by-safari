@@ -8,7 +8,7 @@ Item {
     id: root
     property var samples: []
     property int barCount: 24
-    property int barSpacing: 3
+    property int barSpacing: Runtime.Theme.spacingSmall
     implicitWidth: 180
     implicitHeight: 50
     Accessible.name: "Audio spectrum"

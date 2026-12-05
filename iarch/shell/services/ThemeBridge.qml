@@ -15,9 +15,12 @@ QtObject {
     property var candidate: null
     property bool immediate: false
     property bool commitWhenReady: false
+    // A timed-out child must finish before another request reuses the Process.
+    // Otherwise its late exit could be mistaken for the next request's result.
+    property bool draining: false
 
     function prepare(themeId, noTransition) {
-        if (!helper || !runtime || state === "pending" || worker.running || !/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(themeId) || themeId.length > 120)
+        if (!helper || !runtime || state === "pending" || draining || worker.running || !/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(themeId) || themeId.length > 120)
             return "rejected"
         sequence = (sequence % 1000000000) + 1
         token = String(sequence)
@@ -56,6 +59,7 @@ QtObject {
             if (root.state !== "pending") return
             root.state = "failed"
             root.commitWhenReady = false
+            root.draining = true
             worker.running = false
         }
     }
@@ -76,6 +80,7 @@ QtObject {
             }
         }
         onExited: function(exitCode, exitStatus) {
+            if (root.draining) { root.draining = false; return }
             if (root.state !== "pending") return
             requestTimeout.stop()
             if (exitCode !== 0 || exitStatus !== 0) {

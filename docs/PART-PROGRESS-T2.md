@@ -83,3 +83,7 @@ implemented and verified as described in the report.
 - Tightened clock/network demand gating, added task removal, and refreshed the
   notification ownership observation on sidebar open. No tests run;
   UNTESTED-LIVE. Open checklist tasks remain open.
+
+- Improved re-enabled bar state and serialized timed-out theme projections;
+  added multiple-player selection and themed spectrum spacing. No tests run;
+  UNTESTED-LIVE, remaining checklist items unchanged.
