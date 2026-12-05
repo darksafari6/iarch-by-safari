@@ -95,3 +95,6 @@ implemented and verified as described in the report.
 - Added a safe edge fallback for center-positioned bars, keyboard-accessible
   workspace controls and gallery hover/tooltip improvements. No tests run;
   UNTESTED-LIVE.
+
+- Grouped live notification cards and hardened brightness cancellation against
+  stale process results. No tests run; UNTESTED-LIVE, guard unchanged.

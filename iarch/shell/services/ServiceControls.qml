@@ -62,7 +62,7 @@ Column {
         C.Slider {
             Accessible.name: "Screen brightness"
             from: 1; to: 100; stepSize: 1
-            enabled: !!root.brightness && root.brightness.available && !root.brightness.writePending
+            enabled: !!root.brightness && root.brightness.available && !root.brightness.writePending && !root.brightness.writeDraining
             value: root.brightness && root.brightness.available ? root.brightness.percent : 1
             onMoved: if (!pressed) root.brightness.setPercent(Math.round(value))
             onPressedChanged: if (!pressed && enabled) root.brightness.setPercent(Math.round(value))

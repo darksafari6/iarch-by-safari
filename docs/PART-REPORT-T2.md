@@ -552,3 +552,15 @@ The gallery tooltip is anchored to its trigger. No tests or lint were run per th
 user's instruction. Check layer placement, focus, screen-reader announcements and
 pointer/keyboard interaction in a disposable compositor session. The startup
 guard and remaining Part 2 checklist are unchanged.
+
+### Notification grouping and brightness lifecycle (UNTESTED-LIVE)
+
+The notification view now groups the latest 50 live items by application while
+keeping actions and dismissal attached to tracked notification objects. Brightness
+read/write cancellation now waits for the old process exit before reusing its
+process slot, and reports uncertainty for interrupted changes. As with other
+fail-closed samplers, a missing exit event may require a shell restart. No tests
+or lint were run per user instruction. In a disposable session, check grouped
+actions and notifications from several apps, then interrupt and reopen the
+brightness control during both reads and writes. Part 2 and production startup
+remain guarded and incomplete.

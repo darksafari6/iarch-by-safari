@@ -5,6 +5,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "../components" as C
 import "../runtime" as Runtime
+import "notification_groups.js" as Groups
 
 Column {
     id: root
@@ -15,18 +16,32 @@ Column {
         color: Runtime.Theme.text; font.family: Runtime.Theme.fontUi
     }
     Repeater {
-        model: root.service && root.service.available ? Array.from(root.service.notifications).slice(-50) : []
-        C.NotificationCard {
-            id: card
+        model: root.service && root.service.available ? Groups.group(Array.from(root.service.notifications).slice(-50)) : []
+        Column {
+            id: group
             required property var modelData
             width: root.width
-            title: String(modelData.summary || "")
-            body: String(modelData.body || "")
-            urgent: root.service ? root.service.isCritical(modelData) : false
-            imageSource: String(modelData.image || "")
-            actions: modelData.actions ? Array.from(modelData.actions) : []
-            onDismissed: if (root.service) root.service.dismiss(modelData)
-            onActionRequested: function(identifier) { if (root.service) root.service.invokeById(modelData, identifier) }
+            spacing: Runtime.Theme.spacingSmall
+            Text {
+                width: parent.width
+                text: String(group.modelData.app || "Notifications").slice(0, 200)
+                textFormat: Text.PlainText; color: Runtime.Theme.secondary
+                font.family: Runtime.Theme.fontUi; elide: Text.ElideRight
+            }
+            Repeater {
+                model: group.modelData.items.slice(-50)
+                C.NotificationCard {
+                    required property var modelData
+                    width: root.width
+                    title: String(modelData.summary || "")
+                    body: String(modelData.body || "")
+                    urgent: root.service ? root.service.isCritical(modelData) : false
+                    imageSource: String(modelData.image || "")
+                    actions: modelData.actions ? Array.from(modelData.actions) : []
+                    onDismissed: if (root.service) root.service.dismiss(modelData)
+                    onActionRequested: function(identifier) { if (root.service) root.service.invokeById(modelData, identifier) }
+                }
+            }
         }
     }
     Text {
