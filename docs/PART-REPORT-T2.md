@@ -623,3 +623,15 @@ write may already have taken effect and is not silently retried. No tests or
 lint were run per user instruction. Exercise timeout, hide/reopen and failed
 writes against disposable state and devices; integration remains UNTESTED-LIVE.
 The startup guard and open checklist items remain.
+
+### Lazy surface cancellation safety (UNTESTED-LIVE)
+
+SurfaceHost now explicitly cancels `loading` before deactivating a hidden
+LazyLoader. In pinned Quickshell commit `9b0f339b19057f4731bf3b48293307d7ef241671`,
+`src/core/lazyloader.cpp`, setting `activeAsync` false alone does not cancel an
+in-progress asynchronous incubation when `targetActive` is false. The previous
+binding could therefore create a window after its logical surface was closed.
+The host now synchronizes all loaders when registry state changes. No tests or
+lint were run per user instruction. In a disposable session rapidly open and
+close every surface while loading and check for stray windows. Production
+startup remains guarded; live behavior is unverified.

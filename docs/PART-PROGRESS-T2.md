@@ -119,3 +119,7 @@ implemented and verified as described in the report.
 
 - Updated the report's task summary to reflect the current implementation and
   distinguish historical verification from subsequent untested changes.
+
+- Corrected lazy-loader cancellation so hiding during incubation explicitly
+  cancels loading before deactivation. Source-reviewed; no tests run and
+  compositor behavior remains UNTESTED-LIVE.

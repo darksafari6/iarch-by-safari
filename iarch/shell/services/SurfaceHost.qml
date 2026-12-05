@@ -14,6 +14,32 @@ QtObject {
     function shown(name) {
         return registry && registry.surfaces[name] && registry.surfaces[name].available && registry.surfaces[name].visible
     }
+    function syncLoader(loader, name) {
+        if (!loader) return
+        if (shown(name)) loader.activeAsync = true
+        else {
+            // In the pinned toolkit activeAsync=false alone does not cancel an
+            // in-progress asynchronous incubation. Cancel loading first, then
+            // destroy any completed window, so a closed surface cannot appear
+            // later when incubation finishes.
+            loader.loading = false
+            loader.active = false
+        }
+    }
+    function syncAll() {
+        syncLoader(barLoader, "bar")
+        syncLoader(overviewLoader, "overview")
+        syncLoader(sidebar_rightLoader, "sidebar-right")
+        syncLoader(sidebar_leftLoader, "sidebar-left")
+        syncLoader(dockLoader, "dock")
+        syncLoader(oskLoader, "osk")
+    }
+    onRegistryChanged: syncAll()
+    Component.onCompleted: syncAll()
+    property Connections registryChanges: Connections {
+        target: root.registry
+        function onSurfacesChanged() { root.syncAll() }
+    }
     function configuration(name) { return registry && registry.surfaces[name] ? registry.surfaces[name] : ({position: "center", variant: "default"}) }
     // LazyLoader.active becomes true after its asynchronous item is created.
     // Do not read item here: upstream forces completion while it is loading.
@@ -39,27 +65,21 @@ QtObject {
         return ["bar", "overview", "sidebar-right", "sidebar-left", "dock", "osk"].some(function(name) { return root.mapped(name) })
     }
     property var barLoader: LazyLoader {
-        activeAsync: !!root.shown("bar")
         SurfaceWindow { surfaceName: "bar"; configuration: root.configuration("bar"); registry: root.registry; services: root.services; preview: root.preview; themeRuntime: root.themeRuntime }
     }
     property var overviewLoader: LazyLoader {
-        activeAsync: !!root.shown("overview")
         SurfaceWindow { surfaceName: "overview"; configuration: root.configuration("overview"); registry: root.registry; services: root.services; preview: root.preview; themeRuntime: root.themeRuntime }
     }
     property var sidebar_rightLoader: LazyLoader {
-        activeAsync: !!root.shown("sidebar-right")
         SurfaceWindow { surfaceName: "sidebar-right"; configuration: root.configuration("sidebar-right"); registry: root.registry; services: root.services; preview: root.preview; themeRuntime: root.themeRuntime }
     }
     property var sidebar_leftLoader: LazyLoader {
-        activeAsync: !!root.shown("sidebar-left")
         SurfaceWindow { surfaceName: "sidebar-left"; configuration: root.configuration("sidebar-left"); registry: root.registry; services: root.services; preview: root.preview; themeRuntime: root.themeRuntime }
     }
     property var dockLoader: LazyLoader {
-        activeAsync: !!root.shown("dock")
         SurfaceWindow { surfaceName: "dock"; configuration: root.configuration("dock"); registry: root.registry; services: root.services; preview: root.preview; themeRuntime: root.themeRuntime }
     }
     property var oskLoader: LazyLoader {
-        activeAsync: !!root.shown("osk")
         SurfaceWindow { surfaceName: "osk"; configuration: root.configuration("osk"); registry: root.registry; services: root.services; preview: root.preview; themeRuntime: root.themeRuntime }
     }
 }
