@@ -136,3 +136,6 @@ implemented and verified as described in the report.
 
 - Added bounded NetworkManager connection-state reporting separately from Wi-Fi
   and throughput data. No tests run; UNTESTED-LIVE.
+
+- Added independent network-counter availability, low-quality icon fallbacks,
+  and calendar weekday labels. No tests run; UNTESTED-LIVE.

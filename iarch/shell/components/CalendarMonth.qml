@@ -19,6 +19,17 @@ Column {
         columns: 7
         spacing: Runtime.Theme.spacingSmall
         Repeater {
+            model: 7
+            Text {
+                required property int index
+                width: 32; height: 24
+                text: Qt.formatDate(new Date(2023, 0, index + 1), "ddd")
+                color: Runtime.Theme.secondary; font.family: Runtime.Theme.fontUi
+                horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                Accessible.name: Qt.formatDate(new Date(2023, 0, index + 1), "dddd")
+            }
+        }
+        Repeater {
             model: 42
             Button {
                 id: dayButton

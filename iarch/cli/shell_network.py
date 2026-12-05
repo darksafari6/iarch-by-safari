@@ -30,10 +30,11 @@ def network_state(text):
 
 
 def sample(proc=Path('/proc/net/dev'), run=subprocess.run):
-    result = {'timestamp': time.monotonic(), 'interfaces': {}, 'networks': [],
+    result = {'timestamp': time.monotonic(), 'interfaces': {}, 'counters_available': False, 'networks': [],
               'available': False, 'state': 'unknown', 'state_available': False, 'error': None}
     try:
         result['interfaces'] = shell_data.network_counters(proc.read_text(encoding='ascii'))
+        result['counters_available'] = True
     except (OSError, ValueError) as exc:
         result['error'] = f'network counters: {exc}'
     environment = dict(os.environ, LC_ALL='C')

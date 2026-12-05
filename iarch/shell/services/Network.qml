@@ -18,6 +18,7 @@ QtObject {
     property string ssid: ""
     property string state: "unknown"
     property bool stateAvailable: false
+    property bool countersAvailable: false
     property int signal: 0
     property real receivedPerSecond: 0
     property real transmittedPerSecond: 0
@@ -40,7 +41,7 @@ QtObject {
         else {
             draining = draining || inFlight || reader.running
             inFlight = false; refreshPending = false; timeout.stop(); reader.running = false
-            available = false; stateAvailable = false; state = "unknown"; previous = null; receivedPerSecond = 0; transmittedPerSecond = 0
+            available = false; stateAvailable = false; countersAvailable = false; state = "unknown"; previous = null; receivedPerSecond = 0; transmittedPerSecond = 0
         }
     }
     property Timer timer: Timer {
@@ -70,7 +71,7 @@ QtObject {
                 Qt.callLater(function() {
                     if (reader.running || !root.inFlight || root.requestId !== request) return
                     root.inFlight = false; timeout.stop()
-                    root.available = false; root.stateAvailable = false; root.error = "Unable to start network reader"
+                    root.available = false; root.stateAvailable = false; root.countersAvailable = false; root.error = "Unable to start network reader"
                 })
             }
         }
@@ -83,7 +84,7 @@ QtObject {
             if (!root.inFlight) return
             root.inFlight = false; timeout.stop()
             if (!root.active) return
-            if (exitCode !== 0 || exitStatus !== 0) { root.available = false; root.stateAvailable = false; root.error = "Network reader failed"; return }
+            if (exitCode !== 0 || exitStatus !== 0) { root.available = false; root.stateAvailable = false; root.countersAvailable = false; root.error = "Network reader failed"; return }
             try {
                 if (output.text.length > 1048576) throw new Error("sample too large")
                 let value = JSON.parse(output.text)
@@ -99,7 +100,8 @@ QtObject {
                 }
                 root.receivedPerSecond = elapsed > 0 && elapsed < 3600 ? rx / elapsed : 0
                 root.transmittedPerSecond = elapsed > 0 && elapsed < 3600 ? tx / elapsed : 0
-                root.previous = value
+                root.countersAvailable = value.counters_available === undefined ? Object.keys(value.interfaces).length > 0 : value.counters_available
+                root.previous = root.countersAvailable ? value : null
                 root.state = value.state || "unknown"
                 root.stateAvailable = value.state_available === true
                 root.networks = value.networks
@@ -108,7 +110,7 @@ QtObject {
                 root.signal = current ? current.signal : 0
                 root.available = value.available === true
                 root.error = value.error || ""
-            } catch (e) { root.available = false; root.stateAvailable = false; root.error = "Invalid network sample" }
+            } catch (e) { root.available = false; root.stateAvailable = false; root.countersAvailable = false; root.error = "Invalid network sample" }
         }
     }
 }

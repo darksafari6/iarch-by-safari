@@ -112,7 +112,7 @@ Item {
         }
         Text {
             width: parent.width
-            visible: root.surfaceName === "sidebar-right" && !!root.network && root.network.available
+            visible: root.surfaceName === "sidebar-right" && !!root.network && root.network.countersAvailable
             height: visible ? implicitHeight : 0
             text: root.network ? "Network: ↓ " + root.rate(root.network.receivedPerSecond) + "  ↑ " + root.rate(root.network.transmittedPerSecond) : ""
             textFormat: Text.PlainText; color: Runtime.Theme.secondary; font.family: Runtime.Theme.fontMono

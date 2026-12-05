@@ -26,6 +26,7 @@ function network(value) {
     if (Object.prototype.hasOwnProperty.call(value, "state") &&
         ["connected", "connecting", "disconnecting", "disconnected", "asleep", "unknown"].indexOf(value.state) < 0) return false
     if (Object.prototype.hasOwnProperty.call(value, "state_available") && typeof value.state_available !== "boolean") return false
+    if (Object.prototype.hasOwnProperty.call(value, "counters_available") && typeof value.counters_available !== "boolean") return false
     let names = Object.keys(value.interfaces)
     if (names.length > 4096 || value.networks.length > 8192) return false
     if (!names.every(function(name) {

@@ -671,3 +671,12 @@ necessarily disconnected. The adapter validates and clears stale state on read
 failure; old helper responses remain compatible. No tests or lint were run per
 user instruction. Check Wi-Fi, wired, disconnected and missing-tool states in
 a disposable session. The open checklist and startup guard remain unchanged.
+
+### Independent network counters and quality fallback (UNTESTED-LIVE)
+
+Network throughput now has a separate availability flag, so local counters
+can remain visible when NetworkManager is missing. The Icon component avoids
+creating its tint shader when effects are disabled and uses a theme-coloured
+text fallback; the calendar includes weekday headings. These code paths and
+their appearance remain UNTESTED-LIVE. No tests or lint were run per user
+instruction. Part 2's open checklist items and production guard remain.
