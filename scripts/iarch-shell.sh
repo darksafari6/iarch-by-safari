@@ -50,7 +50,7 @@ if [[ $# -ge 1 && "$1" == perf ]]; then
     exec python3 "$root/iarch/cli/iarch_shell_perf.py" "$@"
 fi
 if [[ $# != 1 || ( "$1" != gallery && "$1" != preview ) ]]; then
-    printf 'Usage: iarch-shell start | setup | gallery | preview | quality [level] | fix-legacy-icons [--write] | perf [--json] [--library] | autostart [--write]\nThe session shell is not ready yet.\n' >&2
+    printf 'Usage: iarch-shell start | setup | gallery | preview | quality [level] | fix-legacy-icons [--write] | perf [--json] [--library] [--require] | autostart [--write]\nThe session shell is not ready yet.\n' >&2
     exit 2
 fi
 if ! command -v quickshell >/dev/null 2>&1; then

@@ -103,10 +103,16 @@ def main(argv=None):
     parser.add_argument('--library', action='store_true',
                         help='measure what the QML library costs to load, instead of sampling a '
                              'running shell; works with no session')
+    parser.add_argument('--require', action='store_true',
+                        help='with --library, fail when no measurement can be taken (for CI gates)')
     args = parser.parse_args(argv)
     if args.library:
+        # Forward the flags the library tool understands rather than rebuilding a
+        # list here: the first version of this dropped every argument but --json,
+        # so `perf --library --require` failed with "unrecognized arguments".
         from iarch.cli import iarch_shell_library_perf
-        return iarch_shell_library_perf.main(['--json'] if args.json else [])
+        forwarded = [flag for flag, given in (('--json', args.json), ('--require', args.require)) if given]
+        return iarch_shell_library_perf.main(forwarded)
     result = report()
     if args.json:
         print(json.dumps(result, indent=2))

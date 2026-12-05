@@ -3,9 +3,6 @@
 // in every state that changes a code path, and reports the first one that fails
 // to build. No Quickshell import, so a real QML engine can load it headless.
 import QtQuick
-import QtQuick.Layouts
-import "../../iarch/shell/components" as C
-import "../../iarch/shell/components/motion" as M
 
 Item {
     id: root

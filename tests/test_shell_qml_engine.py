@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -117,6 +118,48 @@ def probe_engine() -> str:
 
 
 ENGINE_UNAVAILABLE = probe_engine()
+
+
+def qmllint_command() -> list:
+    """The linter for the Qt in use, or [] when there is none.
+
+    The interpreter that runs the linter must be the one that can import PySide6,
+    so the launcher beside the wheel is preferred over whatever ``qmllint`` happens
+    to be on PATH, and the engine environment is always supplied: a linter that
+    cannot import its own Qt reports an error rather than a warning.
+    """
+    qt_path = os.environ.get('IARCH_QML_PYTHONPATH')
+    candidates = []
+    if qt_path:
+        candidates.append(Path(qt_path) / 'bin' / 'pyside6-qmllint')
+    candidates += [Path(found) for found in (shutil.which('pyside6-qmllint'),
+                                            shutil.which('qmllint')) if found]
+    for candidate in candidates:
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return [str(candidate)]
+    return []
+
+
+def _level_options(tool: str) -> list:
+    """The linter's own ``--<warning> <level>`` switches, read from its help.
+
+    Read rather than written down because the set changes between Qt releases: a
+    spelled-out list fails with "Unknown option" on the next version instead of
+    linting. Every switch found is forced to ``warning`` so no warning is silent.
+    """
+    help_text = subprocess.run([tool, '--help'], capture_output=True, text=True,
+                               env=engine_environment(), timeout=60).stdout
+    return re.findall(r'^\s+--([a-z][a-z-]+) <level>', help_text, re.M)
+
+
+def qmllint(arguments) -> subprocess.CompletedProcess:
+    """Run the linter with the engine environment, every warning at warning level."""
+    command = qmllint_command()
+    if not command:
+        raise unittest.SkipTest('qmllint is not installed')
+    levels = [option for name in _level_options(command[0]) for option in (f'--{name}', 'warning')]
+    return subprocess.run(command + levels + [str(a) for a in arguments],
+                          capture_output=True, text=True, env=engine_environment(), timeout=180)
 
 
 def _requires_engine(function):
@@ -339,6 +382,38 @@ class TheStubsStayHonest(unittest.TestCase):
         for path in sorted((ROOT / 'iarch/shell').rglob('*.qml')):
             self.assertNotIn('tests/qml/stubs', path.read_text(encoding='utf-8'),
                              f'{path.relative_to(ROOT)} imports a test double')
+
+
+class TheLinterIsWiredUpCorrectly(unittest.TestCase):
+    """Guards the guard: a linter that cannot run would make the lint test a no-op.
+
+    The lint test in tests/test_shell_components.py spent its whole life passing
+    ``-W 0``, a switch Qt 6.5 removed, so whenever a real linter was installed it
+    failed -- and whenever one was not, it skipped. Both look like green. These
+    assertions fix the two ways that can happen again.
+    """
+
+    def test_the_linter_is_found_and_actually_rejects_broken_qml(self):
+        if not qmllint_command():
+            self.skipTest('qmllint is not installed')
+        with tempfile.TemporaryDirectory() as directory:
+            broken = Path(directory) / 'Broken.qml'
+            broken.write_text('import QtQuick\nItem { property int x: "not an int" }\n')
+            good = Path(directory) / 'Good.qml'
+            good.write_text('import QtQuick\nItem { property int x: 1 }\n')
+            self.assertNotEqual(0, qmllint([broken]).returncode,
+                               'the linter accepted QML that cannot compile')
+            self.assertEqual(0, qmllint([good]).returncode)
+
+    def test_the_environment_matches_the_interpreter_that_runs_the_linter(self):
+        """A linter launched by a Python that lacks PySide6 reports an error, not a warning."""
+        if not qmllint_command():
+            self.skipTest('qmllint is not installed')
+        if not os.environ.get('IARCH_QML_PYTHONPATH'):
+            self.skipTest('no separate Qt prefix is configured')
+        result = qmllint([HARNESSES / 'ComponentGallery.qml'])
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertNotIn('ModuleNotFoundError', result.stdout + result.stderr)
 
 
 if __name__ == '__main__':

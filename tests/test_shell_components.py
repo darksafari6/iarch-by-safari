@@ -306,20 +306,22 @@ selected.activate(); if(n !== 1) throw Error('activation');
             self.assertIn('easing.type: Runtime.Theme.easing', (COMPONENTS / 'motion' / (name + '.qml')).read_text())
 
     def test_qmllint_when_available(self):
-        tool = shutil.which('pyside6-qmllint') or shutil.which('qmllint')
-        if tool is None:
-            self.skipTest('qmllint is not installed')
+        """Every pure-QtQuick file lints clean under a real Qt linter.
+
+        The linter is invoked through ``qml_engine.qmllint``, which supplies the
+        interpreter that can import PySide6 and turns each warning level on by
+        name. The previous form passed ``-W 0``, a switch Qt 6.5 removed, so the
+        test could only ever pass by finding no linter at all.
+        """
         paths = sorted(COMPONENTS.rglob('*.qml')) + [ROOT / 'iarch/shell/services/Clock.qml',
                 ROOT / 'iarch/shell/services/SurfaceContent.qml', ROOT / 'iarch/shell/services/ServiceControls.qml',
                 ROOT / 'iarch/shell/runtime/ThemeRuntime.qml', ROOT / 'iarch/shell/runtime/SurfaceRegistry.qml',
                 ROOT / 'iarch/shell/Gallery.qml']
-        result = subprocess.run([tool, '-W', '0', *map(str, paths)], capture_output=True, text=True, timeout=30)
+        result = qml_engine.qmllint(paths)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        # Singleton files linted directly do not resolve their own qmldir; ignore
+        # A singleton linted directly does not resolve its own qmldir; ignore
         # only that import warning while keeping all other warnings fatal.
-        result = subprocess.run([tool, '-W', '0', '--import', 'disable',
-                                 str(ROOT / 'iarch/shell/runtime/Theme.qml')],
-                                capture_output=True, text=True, timeout=30)
+        result = qml_engine.qmllint(['--import', 'disable', ROOT / 'iarch/shell/runtime/Theme.qml'])
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_offscreen_load_when_qt_runtime_available(self):

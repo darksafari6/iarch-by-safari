@@ -207,6 +207,11 @@ budget. That is a floor for the session budget, not evidence of it — the 3 per
 idle-CPU and 250 MB limits are measured against a *running* shell, and no shell
 runs here. The JSON says so rather than reusing the library number.
 
+`--require` turns "no measurement was taken" into exit 2. Without it the tool exits
+0 on an unmeasurable host, which is right for a laptop and wrong for a gate that
+redirects the output: CI passes `--require` only when its engine install succeeded,
+so the step cannot report success for a budget check that never ran.
+
 ### Opt-in development setup and startup
 
 `iarch-shell setup` creates `~/.config/quickshell/iarch` as a link to this

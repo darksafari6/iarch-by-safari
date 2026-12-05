@@ -68,6 +68,22 @@ class TheReportShapeIsStable(unittest.TestCase):
         self.assertTrue(payload['reason'])
         self.assertEqual(0, result.returncode, 'unavailable is not over budget')
 
+    def test_require_turns_a_missing_measurement_into_a_failure(self):
+        """A CI gate must not pass because the budget check never ran.
+
+        Without ``--require`` an unavailable report exits 0, which is right for a
+        laptop with no Qt. As a gate that is a hole: the step prints
+        ``--json >/dev/null`` and CI sees success for a measurement that was never
+        taken. This asserts the two paths differ.
+        """
+        probe = qml_engine.ENGINE_UNAVAILABLE
+        if not probe:
+            self.skipTest('a working QML engine is present, so this path cannot be exercised')
+        self.assertEqual(0, run_tool('--json').returncode)
+        result = run_tool('--require')
+        self.assertEqual(2, result.returncode, result.stdout + result.stderr)
+        self.assertIn('no measurement was taken', result.stderr)
+
 
 class TheLibraryLoadsInsideItsBudget(unittest.TestCase):
 
@@ -96,11 +112,47 @@ class TheLibraryLoadsInsideItsBudget(unittest.TestCase):
         self.assertTrue(any('ms to build' in problem for problem in report['problems']))
         self.assertEqual(400, perf.LIBRARY_BUDGET_MS)
 
+    def test_require_succeeds_when_a_measurement_can_be_taken(self):
+        result = run_tool('--require', '--json')
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertEqual('ok', json.loads(result.stdout)['status'])
+
     def test_the_human_line_reports_the_measurement(self):
         result = run_tool()
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertRegex(result.stdout, r'shell perf: 56 component instances in [0-9.]+ ms, '
                                        r'[0-9]+ MB resident \(best of 3\)')
+
+
+class TheTwoToolsAgree(unittest.TestCase):
+    """``iarch-shell perf --library`` is a doorway to this tool, not a second copy.
+
+    The doorway once rebuilt its argument list from scratch and forwarded only
+    ``--json``, so ``perf --library --require`` -- the exact form the CI gate runs
+    -- died with "unrecognized arguments". A doorway that drops flags is invisible
+    until the flag is the one that matters.
+    """
+
+    def test_every_library_flag_reaches_the_library_tool(self):
+        from iarch.cli import iarch_shell_perf
+        calls = []
+
+        def capture(arguments):
+            calls.append(list(arguments))
+            return 0
+
+        original = perf.main
+        perf.main = capture
+        try:
+            iarch_shell_perf.main(['--library', '--json', '--require'])
+            iarch_shell_perf.main(['--library'])
+        finally:
+            perf.main = original
+        self.assertEqual([['--json', '--require'], []], calls)
+
+    def test_the_shell_launcher_accepts_require(self):
+        source = (ROOT / 'iarch' / 'cli' / 'iarch_shell_perf.py').read_text(encoding='utf-8')
+        self.assertIn("'--require'", source)
 
 
 class TheSessionSamplerStillRefusesToGuess(unittest.TestCase):

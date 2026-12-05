@@ -20,8 +20,9 @@ as text. `tests/test_shell_qml_engine.py` loads it in a real QML engine:
 - **Eight harnesses in `tests/qml/` that had never once been executed** now run.
 - **`pyside6-qmllint` is warning-free** across all 46 pure-QtQuick files.
 
-That found four defects reading the code could not. They are listed below, and
-each is the kind that stops a shell from starting.
+That found five defects reading the code could not. They are listed below, and
+each is the kind that stops a shell from starting — or, in the fifth case, hides
+the fact that a check never ran.
 
 ## Tasks
 
@@ -35,9 +36,9 @@ each is the kind that stops a shell from starting.
 | 6. Fonts and icons | **Done; rendering UNTESTED-LIVE** | Four OFL faces vendored with licences, eight Lucide icons with the upstream licence, `FontLoader` with installed-family preference and system fallback, installer wiring. No glyph was rendered here |
 | 7. Quality, performance, battery | **Done; session budget UNTESTED-LIVE** | Four quality levels drive blur, shadows, shaders, spectrum rate, animation scale and cava config; game mode and low battery lower the effective level without rewriting the preference. See "Performance" below — the library half is now measured |
 | 8. Doctor and docs | **Done; live probes UNTESTED-LIVE** | `iarch-doctor shell` reports both engines, notification owner, cava/wf-recorder/grim/brightnessctl, the four fonts, pack validation, IPC and window mapping. `SHELL-SERVICES.md`, `COMPONENTS.md`, `SHELL-MOTION.md` |
-| 9. Tests and gates | **Done** | 2,597 tests, OK, 14 skipped (was 2,568 / 15 / plus three offscreen tests that had always skipped). See the commands below |
+| 9. Tests and gates | **Done** | 2,599 tests, OK, 14 skipped (was 2,568 / 15 / plus three offscreen tests that had always skipped). See the commands below |
 
-## The four defects the engine found
+## The five defects the engine found
 
 1. **A read-only property was being assigned.** `StoreRecovery.qml` and
    `InputControls.qml` set `implicitWidth` on the `Text` used as a `Dialog`'s
@@ -62,6 +63,17 @@ each is the kind that stops a shell from starting.
    visible. `Card.qml` and `RoundIconButton.qml` imported `QtQuick` without using
    it, and `ProgressBar.qml` had a duplicate binding on `phase`. All four are
    fixed; qmllint is clean with warnings fatal.
+5. **The lint test could only ever pass by not running.** Task 3's lint gate was
+   `subprocess.run([tool, '-W', '0', ...paths])`. `-W` was removed in Qt 6.5, so a
+   real linter answered `Unknown option 'W'` and the test failed; with no linter on
+   PATH it skipped. Both outcomes were recorded as "not a problem", for two
+   releases' worth of correctness. It is now one shared `qmllint()` helper in
+   `tests/test_shell_qml_engine.py` that finds the launcher belonging to the wheel,
+   runs it with the engine environment, and reads the linter's own `--<warning>
+   <level>` switches from `--help` instead of hard-coding names that change between
+   versions. Finding that also surfaced two real unused imports in
+   `tests/qml/ComponentGallery.qml`. A new test asserts the linter *rejects* QML
+   that cannot compile, so a helper that silently lints nothing cannot come back.
 
 ## Performance
 
@@ -78,7 +90,10 @@ shell perf: 56 component instances in 60.8 ms, 77 MB resident (best of 3)
 ```
 
 Against a library budget of **400 ms and 120 MB**, set at a fraction of the 250 MB
-session limit so the loaded tree leaves room for a frame. This is a *floor* for the
+session limit so the loaded tree leaves room for a frame. The tool also takes
+`--require`, which exits 2 rather than printing "unavailable" and succeeding —
+CI passes it only when the engine install step worked, so the gate cannot go green
+without having measured anything. This is a *floor* for the
 session budget, not evidence of it: **idle CPU under 3 percent and under 250 MB
 resident are UNTESTED-LIVE**, because no shell process exists here to sample. The
 JSON output says exactly that instead of reusing the library figure.
@@ -111,20 +126,25 @@ when it is absent); the script exists for sandboxes and for anyone reproducing t
 | Switching the test pack at runtime changes colours, shapes and fonts without restarting | **Done for the runtime.** A bundle applies, a second one swaps the token, shape and motion values and the id, and a transition is requested. Whether the screen shows it is UNTESTED-LIVE |
 | A broken pack is rejected and the previous theme stays | **Done.** Unknown key, invented colour and malformed surface order are each refused with the previous id and tokens intact — asserted in the engine, from Python |
 | Services show graceful states when their tools are missing | **Done in code.** Each reports `available: false` with a message; `SurfaceContent.qml` renders "Battery unavailable", "Network unavailable", "Audio unavailable", "No media player", "CPU unavailable", "Tasks unavailable" |
-| No hex colours outside `Theme.qml`; all tests pass; report written | **Done.** `tools/lint_no_hex_qml.py` exits 0; 2,597 tests pass; this file |
+| No hex colours outside `Theme.qml`; all tests pass; report written | **Done.** `tools/lint_no_hex_qml.py` exits 0; 2,599 tests pass; this file |
 
 ## Commands and results
 
 ```
 $ python -m unittest discover -s tests -p 'test_*.py'
-Ran 2597 tests in 142.376s
+Ran 2599 tests in 125.122s
 OK (skipped=14)
 
-$ pyside6-qmllint iarch/shell/components/*.qml iarch/shell/components/motion/*.qml iarch/shell/runtime/*.qml
-(no output; exit 0)
+$ pyside6-qmllint --required warning --unused-imports warning ... <49 files>
+(no output; exit 0 -- every warning level on by name, not "all off")
 
 $ iarch-shell perf --library
-shell perf: 56 component instances in 60.8 ms, 77 MB resident (best of 3)
+shell perf: 56 component instances in 69.4 ms, 77 MB resident (best of 3)
+
+$ iarch-shell perf --library --require --json   # CI, only with an engine present
+{"status": "ok", "instances": 56, "load_ms": 69.4, ...}   exit 0
+$ iarch-shell perf --library --require          # no Qt here
+shell perf: --require was given, but no measurement was taken   exit 2
 
 $ tools/notices.py --check          exit 0
 $ tools/iarch_brand.py --check      exit 0

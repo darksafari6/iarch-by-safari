@@ -84,12 +84,12 @@ compositor, a GPU or a real session and is recorded in `docs/UNVERIFIED.md`.
       lint and the gallery load are all covered. `tools/qml_engine_env.sh` installs the
       engine the offscreen tests need into a throwaway prefix, and CI installs the
       wheel plus four system packages so those tests run there rather than skipping.
-      Full suite: **2,597 tests, OK, 14 skipped**.
+      Full suite: **2,599 tests, OK, 14 skipped**.
 - [x] **Acceptance review and report.** `docs/PART-REPORT-T2.md` rewritten.
 
 ## What this pass changed, and why it is the important part
 
-Four defects were found by *running* the shell that reading it could not find:
+Five defects were found by *running* the shell that reading it could not find:
 
 | Defect | Why text tests missed it |
 | --- | --- |
@@ -97,6 +97,7 @@ Four defects were found by *running* the shell that reading it could not find:
 | `TodoHarness.qml` called `toggle()`/`clicked()` on the list delegate | the harness had never run, and nothing else referenced those names |
 | A real projection bundle was refused because `order: []` arrives as a non-array QJSValue | `Array.isArray` fails only for a value that crossed from a helper process |
 | `Icon.qml` read outer ids from inside a `Component`; three qmllint warnings | neither is a syntax error, and the gallery had never loaded them |
+| The lint gate passed `-W 0`, removed in Qt 6.5, so it failed with a real linter and skipped without one | both look like "not a problem" in a summary line; the option had never been exercised against a real tool |
 
 ## Not claimed by this part
 

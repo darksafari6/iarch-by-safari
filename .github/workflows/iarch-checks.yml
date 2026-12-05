@@ -39,6 +39,7 @@ jobs:
           python -c 'import jinja2; print("Jinja2", jinja2.__version__)'
 
       - name: Install a headless QML engine (used by the shell tests)
+        id: qml-engine
         continue-on-error: true
         run: |
           set -euo pipefail
@@ -156,13 +157,26 @@ jobs:
           exit "$status"
 
       - name: Check every generated file is up to date with its source
+        env:
+          # Read by the perf gate below. Passed through the environment rather than
+          # interpolated, so the check can be shellchecked as ordinary shell.
+          QML_ENGINE_INSTALLED: ${{ steps.qml-engine.outcome }}
         run: |
           set -euo pipefail
           python tools/notices.py --check           # THIRD_PARTY_NOTICES.md + data/licenses.json
           python tools/iarch_brand.py --check       # product.env is self-consistent
           python tools/branding_lint.py             # no old name on an everyday-UI surface
           python tools/lint_no_hex_qml.py            # QML colours belong in theme defaults
-          python iarch/cli/iarch_shell_perf.py --library --json >/dev/null  # the component library loads inside its budget
+          # The component library loads inside its budget. --require only when the
+          # engine step above succeeded: with no Qt the tool cannot measure
+          # anything, and a gate that prints "unavailable" into /dev/null would
+          # report success for a check that never ran.
+          if [ "${QML_ENGINE_INSTALLED}" = "success" ]; then
+            python iarch/cli/iarch_shell_perf.py --library --require --json >/dev/null
+          else
+            python iarch/cli/iarch_shell_perf.py --library --json >/dev/null
+            echo "QML engine absent: the library budget was not measured (see the install step)."
+          fi
           python iarch/cli/iarch_keybinds.py --check  # generated/keybinds.lua + docs/SHORTCUTS.md vs data/keybinds.default.json (the source)
           python tools/render_shortcuts.py --check  # docs/SHORTCUTS.md vs the keybind data (also run by the line above; kept explicit so the tool is named)
           python tools/naming_audit.py --check      # old names only where allowlisted, with a reason

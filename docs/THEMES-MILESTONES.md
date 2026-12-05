@@ -23,6 +23,15 @@ claim this file exists to prevent.
 
 Live compositor and shell behaviour cannot be established by offline tests alone.
 Track unresolved integration claims in `docs/UNVERIFIED.md` and do not promote a
-milestone based only on the presence of a skeleton. M1 is still **not met**: the
-shell skeleton refuses to start (`IARCH_SHELL_SKELETON_NOT_READY`), so the M0 line
-above is the only one this part ticks, and it ticks it for documents and tests.
+milestone based only on the presence of a skeleton.
+
+M1 is **not met**, but the reason changed in Part 2. It is no longer that the
+skeleton is missing: everything behind the guard now builds and runs — the
+components, the motion helpers and the theme runtime load in a real Qt engine
+offscreen, and the guard is the last four-line file standing between that and a
+session. It is that M1 asks for switching and rollback *on a live session*, and
+the entry point is still guarded because `SurfaceWindow.qml` needs
+`WlrLayershell`, an attached object only a compositor can supply. Removing the
+guard without that compositor would replace a clear refusal with a crash. So the
+M0 line above is still the only one this part ticks, and it ticks it for documents
+and tests; `docs/PART-REPORT-T2.md` states the same limit in its acceptance table.

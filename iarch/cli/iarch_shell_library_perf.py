@@ -17,7 +17,9 @@ Inputs
 
 Outputs
     Human-readable lines, or one JSON object with ``--json``. Every number is a
-    measurement taken in this process, never an estimate.
+    measurement taken in this process, never an estimate. Exit 0 when the library
+    is inside budget, 1 when it is over budget, and — with ``--require`` — 2 when no
+    measurement could be taken, so a CI gate cannot pass by not running.
 
 What this does not measure
     Frames. No frame is rendered, no shader runs, and the cost of a layer-shell
@@ -134,6 +136,8 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--json', action='store_true', help='print one JSON object')
     parser.add_argument('--runs', type=int, default=3, help='fresh-process runs to take (default 3)')
+    parser.add_argument('--require', action='store_true',
+                        help='a measurement must be taken: exit non-zero rather than report unavailable')
     args = parser.parse_args(argv)
     report = measure(args.runs)
     if args.json:
@@ -145,7 +149,15 @@ def main(argv=None) -> int:
               f"{report['peak_rss_bytes'] // (1024 * 1024)} MB resident (best of {report['runs']})")
         for problem in report['problems']:
             print(f"  over budget: {problem}", file=sys.stderr)
-    return 1 if report['status'] == 'over-budget' else 0
+    if report['status'] == 'over-budget':
+        return 1
+    # "Unavailable" is honest for a laptop with no Qt, and fatal for a gate: a
+    # budget check that did not run must not be indistinguishable from one that
+    # passed. --require is what CI uses; everything else keeps the calm behaviour.
+    if args.require and report['status'] == 'unavailable':
+        print('shell perf: --require was given, but no measurement was taken', file=sys.stderr)
+        return 2
+    return 0
 
 
 if __name__ == '__main__':
