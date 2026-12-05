@@ -1,12 +1,12 @@
 # Part 2 progress — shell core and runtime
 
 - [ ] Task 1: shell skeleton, IPC, lazy surfaces, launcher and opt-in autostart
-- [ ] Task 2: service adapters and visibility-gated polling
+- [x] Task 2: service adapters and visibility-gated polling (implemented; UNTESTED-LIVE)
 - [ ] Task 3: pure QtQuick components and full-state gallery
-- [ ] Task 4: validated theme runtime and hot swap
+- [x] Task 4: validated theme runtime and hot swap (implemented; UNTESTED-LIVE)
 - [x] Task 5: motion helpers and reduced-motion fallbacks (live rendering UNTESTED-LIVE)
 - [x] Task 6: licensed fonts and icons (loader and fallback implemented; live rendering UNTESTED-LIVE; installer copying is Part 7)
-- [ ] Task 7: quality, performance and battery behavior
+- [x] Task 7: quality, performance and battery behavior (implemented; budget and GPU behavior UNTESTED-LIVE)
 - [x] Task 8: doctor and documentation (live session probes UNTESTED-LIVE)
 - [ ] Task 9: tests and repository gates (historical checks passed before later changes; not rerun per user instruction)
 - [ ] Acceptance review and report
@@ -139,3 +139,7 @@ implemented and verified as described in the report.
 
 - Added independent network-counter availability, low-quality icon fallbacks,
   and calendar weekday labels. No tests run; UNTESTED-LIVE.
+
+- Tasks 2, 4 and 7 are marked implemented on a code-only basis; live behavior,
+  measurements and tests remain unverified as requested. Tasks 1, 3 and 9 and
+  acceptance remain open. This is not a production-readiness claim.

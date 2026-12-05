@@ -7,12 +7,12 @@ the default. Do not remove the guard based on this report.
 | Task | Status | Evidence and remaining work |
 | --- | --- | --- |
 | Shell core | Partial | `ShellCore.qml`, `SurfaceHost.qml`, `SurfaceIpc.qml`, `ThemeBridge.qml`, `StartupTheme.qml` implement six lazy surface hosts and IPC. Handoffs require an owner, transport, accepted theme and visible backing window. Production entry remains guarded; live startup and compositor presentation are unverified. |
-| Services | Partial | Native and helper-backed adapters, demand gating, persistent stores, capture, input, media and notification views are implemented in `iarch/shell/services/`. Real device behavior and all lifecycle paths remain UNTESTED-LIVE. |
+| Services | Done (code; UNTESTED-LIVE) | Native and helper-backed adapters, demand gating, persistent stores, capture, input, media and notification views are implemented in `iarch/shell/services/`. Real device behavior and all lifecycle paths remain unverified. |
 | Components and gallery | Partial | Pure `components/`, interactive gallery and preview, component shape tiers, keyboard navigation and motion examples exist. Complete state and accessibility coverage has not been verified. |
-| Theme runtime | Partial | Strict projection validation, previous-theme retention on invalid data, colour interpolation, shape, motion and surface registry updates are implemented. Live switching and transactional interaction remain UNTESTED-LIVE. |
+| Theme runtime | Done (code; UNTESTED-LIVE) | Strict projection validation, previous-theme retention on invalid data, colour interpolation, shape, motion and surface registry updates are implemented. Live switching and transactional interaction remain unverified. |
 | Motion | Done (UNTESTED-LIVE) | Pure motion helpers in `components/motion/`, quality and reduced-motion policy, and `docs/SHELL-MOTION.md`. |
 | Fonts and icons | Done (UNTESTED-LIVE) | Licensed assets, FontLoaders, fallbacks and installer helper. |
-| Quality/performance | Partial | Quality, game and battery policies, capped Cava rates, opaque glass fallback, compositor layer rule and performance sampler exist. Actual GPU behavior and idle budget have not been measured. |
+| Quality/performance | Done (code; UNTESTED-LIVE) | Quality, game and battery policies, capped Cava rates, opaque glass fallback, compositor layer rule and performance sampler are implemented. Actual GPU behavior and idle budget have not been measured. |
 | Doctor/docs | Done (UNTESTED-LIVE) | Read-only engine, notification, tools, fonts, pack, IPC and backing-window diagnostics; service and component documentation. |
 | Tests and gates | Historical only | Before the user's no-testing instruction, 2,568 Python tests ran with 15 skipped, and selected gates passed. Changes made afterward have not been tested or linted. |
 
