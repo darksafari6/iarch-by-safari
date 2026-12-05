@@ -79,3 +79,7 @@ implemented and verified as described in the report.
 
 - Added confirmed pointer-acceleration requests, visible transfer rates and
   on-demand keyboard focus for bar controls. No tests run; UNTESTED-LIVE.
+
+- Tightened clock/network demand gating, added task removal, and refreshed the
+  notification ownership observation on sidebar open. No tests run;
+  UNTESTED-LIVE. Open checklist tasks remain open.

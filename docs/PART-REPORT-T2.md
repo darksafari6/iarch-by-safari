@@ -499,3 +499,14 @@ be reached without making the layer exclusively focused. This focus mode may
 behave differently across compositors and must be checked in a disposable
 session. No tests or lint were run per user instruction. The production guard
 and incomplete Part 2 checklist remain unchanged.
+
+### Consumer gating and task editing (UNTESTED-LIVE)
+
+Clock and network polling now follows the bar's actual block order rather than
+running merely because a bar exists. The pure todo list exposes an explicit
+remove request, wired to the already validated store adapter, and notification
+ownership is rechecked when its sidebar is opened. The task list continues to
+show accepted store data rather than assuming a request succeeded. No tests or
+lint were run per user instruction. Check task editing, notification ownership
+refresh and polling visibility in a disposable session. The production startup
+guard and unchecked Part 2 work remain in place.

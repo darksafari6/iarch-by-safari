@@ -133,6 +133,7 @@ Column {
         enabled: !!root.todo && !root.todo.busy
         items: root.todo && root.todo.available ? root.todo.items : []
         onToggled: function(itemId, done) { root.todo.toggle(itemId, done) }
+        onRemoveRequested: function(itemId) { root.todo.remove(itemId) }
     }
     Text {
         width: root.width

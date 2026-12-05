@@ -23,7 +23,7 @@ QtObject {
     property bool imagesVisible: false
     property bool historyBusy: false
     property var history: []
-    onActionsVisibleChanged: if (actionsVisible) refreshHistory()
+    onActionsVisibleChanged: if (actionsVisible) { refreshHistory(); refreshOwner() }
     Component.onCompleted: if (actionsVisible) refreshHistory()
     readonly property var notifications: server.trackedNotifications.values
     readonly property var groups: Groups.group(Array.from(notifications))

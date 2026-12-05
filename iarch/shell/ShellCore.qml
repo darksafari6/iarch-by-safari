@@ -23,7 +23,7 @@ ShellRoot {
         let bar = registryObj.surfaces.bar
         return shell.shown("bar") && BarLayout.blocks(bar.variant, bar.order).indexOf(block) >= 0
     }
-    property var clock: Services.Clock { id: clock; active: shell.shown("bar") || shell.shown("sidebar-left") }
+    property var clock: Services.Clock { id: clock; active: shell.barNeeds("clock") || shell.shown("sidebar-left") }
     property var surfaceHost: Services.SurfaceHost {
         registry: registryObj
         preview: shell.preview
@@ -79,7 +79,7 @@ ShellRoot {
     property var network: Services.Network {
         id: network
         helper: shell.repository ? shell.repository + "/iarch/cli/shell_network.py" : ""
-        active: shell.shown("bar") || shell.shown("sidebar-right")
+        active: shell.barNeeds("wifi") || shell.shown("sidebar-right")
     }
     property var themeBridge: Services.ThemeBridge {
         id: bridgeObj
