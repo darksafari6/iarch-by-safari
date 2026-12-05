@@ -620,6 +620,11 @@ def shell_diagnostics(env, dynamic_running=False, run=None):
                 window['status'] = 'backing-window-visible'
             elif mapped.stdout.strip().lower() == 'false':
                 window['status'] = 'no-visible-backing-window'
+                diagnostic = engines.ipc_call(engines.IPC_TARGET_THEME, 'lastError', run=run)
+                if diagnostic is not None and not diagnostic.timed_out and diagnostic.ok:
+                    detail = diagnostic.stdout.strip()
+                    if detail:
+                        ipc['detail'] = detail[:500]
             else:
                 window['status'] = 'unrecognized-response'
     warnings = []
