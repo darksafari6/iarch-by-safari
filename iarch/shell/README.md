@@ -13,7 +13,7 @@ while the session guard is in place.
 | --- | --- |
 | `shell.qml` | The guarded entry point. Four lines, with `IARCH_SHELL_SKELETON_NOT_READY`, because one thing is still missing — see *Not ready*. |
 | `ShellCore.qml` | Creates the service objects, the theme runtime, the surface registry and the surface host. |
-| `services/` | 48 adapters, one per system interface, plus the pure views and three `IpcHandler` targets. |
+| `services/` | 46 QML files: the adapter for each system interface, the pure views they feed, the surface host and three `IpcHandler` targets. |
 | `components/` | 32 pure-QtQuick components and 11 motion helpers. No Quickshell import anywhere. |
 | `runtime/` | `Theme.qml` (every token), `ThemeRuntime.qml` (validate and hot-swap), `SurfaceRegistry.qml`, and the JS validators. |
 | `surfaces/` | Boundaries only — seven READMEs. Parts 3 and 4 draw them. |

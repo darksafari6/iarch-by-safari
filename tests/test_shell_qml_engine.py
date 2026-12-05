@@ -322,11 +322,37 @@ class TheDocumentedHarnessesStillPass(QmlCase):
         'TodoHarness.qml': 'exercise',
     }
 
+    #: Harnesses driven from another module instead, with where:
+    #: ``CompletionHarness`` and ``ServiceControlsHarness`` need a turn of the event
+    #: loop or a signal emitted from Python, and ``AdapterHarness`` and
+    #: ``CoreHarness`` need the bundle and the layer-shell boundary respectively.
+    #: All four are executed by ``tests/test_shell_qml_adapters.py``.
+    ELSEWHERE = ('AdapterHarness.qml', 'CompletionHarness.qml', 'CoreHarness.qml',
+                 'ServiceControlsHarness.qml')
+    #: Not a harness: the gallery is run by the budget test and its own suite.
+    NOT_A_HARNESS = ('ComponentGallery.qml', 'ThemeRuntimeHarness.qml')
+
     def test_each_harness_returns_ok(self):
         self.assert_engine()
         for name, function in self.HARNESSES.items():
             with self.subTest(harness=name):
                 self.assert_harness_ok(name, function)
+
+    def test_every_harness_in_the_directory_is_accounted_for(self):
+        """A harness nobody runs is a file, not a test.
+
+        ``CompletionHarness.qml`` and ``ServiceControlsHarness.qml`` were both
+        missing from the list above; the first only ever ran from a second module
+        that always skipped. Reading the directory rather than trusting the
+        hand-written list means the next harness cannot be added and forgotten.
+        """
+        documented = set(self.HARNESSES) | set(self.ELSEWHERE) | set(self.NOT_A_HARNESS)
+        present = {path.name for path in HARNESSES.glob('*.qml')}
+        self.assertEqual(set(), present - documented, 'harness present but accounted for nowhere')
+        for name in self.ELSEWHERE:
+            self.assertEqual(1, (ROOT / 'tests' / 'test_shell_qml_adapters.py')
+                             .read_text(encoding='utf-8').count(name),
+                             f'{name} is listed as covered elsewhere but is not named there')
 
 
 class TheShellCoreCannotYetLoad(QmlCase):

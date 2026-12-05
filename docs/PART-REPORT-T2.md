@@ -20,7 +20,7 @@ as text. `tests/test_shell_qml_engine.py` loads it in a real QML engine:
 - **Eight harnesses in `tests/qml/` that had never once been executed** now run.
 - **`pyside6-qmllint` is warning-free** across all 46 pure-QtQuick files.
 
-That found five defects reading the code could not. They are listed below, and
+That found seven defects reading the code could not. They are listed below, and
 each is the kind that stops a shell from starting — or, in the fifth case, hides
 the fact that a check never ran.
 
@@ -28,17 +28,17 @@ the fact that a check never ran.
 
 | Task | Status | Evidence |
 | --- | --- | --- |
-| 1. Skeleton, IPC, lazy surfaces, launcher, autostart | **Partial — by design** | `ShellCore.qml` creates 48 services, the runtime, the registry and the surface host; three `IpcHandler` targets (`iarch.theme`, `iarch.surface`, `iarch.sound`) expose every function the plan lists; six `LazyLoader`s activate on demand and cancel on hide; `scripts/iarch-shell.sh` covers start/gallery/preview/quality/perf and `shell_autostart.py` writes an opt-in unit. **The engine still cannot start**, and the reason is now precise: `SurfaceWindow` sets `WlrLayershell.namespace` and `.keyboardFocus`, attached properties that a pure-QML test double cannot provide, so `ShellCore` does not construct offscreen. `tests/test_shell_qml_engine.py` asserts exactly that, so it cannot be forgotten or quietly "fixed" by deleting the properties |
-| 2. Services | **Done in code; UNTESTED-LIVE** | 48 adapters under `iarch/shell/services/`. Each exposes `available`, `error` and live values, uses argument lists, and reports a missing tool as unavailable rather than failing. Demand gating is asserted structurally: every `active:` binding in `ShellCore.qml` is a `shown()`/`barNeeds()` call, so a new service cannot poll just by existing. No PipeWire, MPRIS, UPower, BlueZ, NetworkManager, cava or Hyprland exists here |
+| 1. Skeleton, IPC, lazy surfaces, launcher, autostart | **Partial — by design** | `ShellCore.qml` creates 46 services, the runtime, the registry and the surface host; three `IpcHandler` targets (`iarch.theme`, `iarch.surface`, `iarch.sound`) expose every function the plan lists; six `LazyLoader`s activate on demand and cancel on hide; `scripts/iarch-shell.sh` covers start/gallery/preview/quality/perf and `shell_autostart.py` writes an opt-in unit. **The engine still cannot start**, and the reason is now precise: `SurfaceWindow` sets `WlrLayershell.namespace` and `.keyboardFocus`, attached properties that a pure-QML test double cannot provide, so `ShellCore` does not construct offscreen. `tests/test_shell_qml_engine.py` asserts exactly that, so it cannot be forgotten or quietly "fixed" by deleting the properties |
+| 2. Services | **Done in code; UNTESTED-LIVE** | 46 adapter files under `iarch/shell/services/`. Each exposes `available`, `error` and live values, uses argument lists, and reports a missing tool as unavailable rather than failing. Demand gating is asserted structurally: every `active:` binding in `ShellCore.qml` is a `shown()`/`barNeeds()` call, so a new service cannot poll just by existing. No PipeWire, MPRIS, UPower, BlueZ, NetworkManager, cava or Hyprland exists here |
 | 3. Components and gallery | **Done and load-tested** | 32 components + 11 motion helpers, every type the plan names. No Quickshell import in any of them. qmllint clean. 56 instances build in the real engine; the gallery is checked against the directory listing, so a component cannot be added without an entry |
 | 4. Theme runtime | **Done and executed** | `Theme.qml` holds every token; `ThemeRuntime.qml` validates a two-part bundle before touching state, cross-fades colours over 300 ms, emits the transition, and keeps the previous theme on a bad pack. Proven in the engine: valid bundle applies, unknown key refused, invented colour refused, `--no-transition` suppresses exactly one signal, reduce-motion beats the pack, a second pack swaps the token and the id. No colour literal outside `Theme.qml` (`tools/lint_no_hex_qml.py`) |
 | 5. Motion | **Done, load-tested; rendering UNTESTED-LIVE** | All twelve helpers exist including `ChamferReveal` (the audit's one gap). Durations and easing come from `Theme.motion`; reduce-motion and low quality fall back to no animation. Every helper builds in the engine. No mask, shader or blur has been rendered |
 | 6. Fonts and icons | **Done; rendering UNTESTED-LIVE** | Four OFL faces vendored with licences, eight Lucide icons with the upstream licence, `FontLoader` with installed-family preference and system fallback, installer wiring. No glyph was rendered here |
 | 7. Quality, performance, battery | **Done; session budget UNTESTED-LIVE** | Four quality levels drive blur, shadows, shaders, spectrum rate, animation scale and cava config; game mode and low battery lower the effective level without rewriting the preference. See "Performance" below — the library half is now measured |
 | 8. Doctor and docs | **Done; live probes UNTESTED-LIVE** | `iarch-doctor shell` reports both engines, notification owner, cava/wf-recorder/grim/brightnessctl, the four fonts, pack validation, IPC and window mapping. `SHELL-SERVICES.md`, `COMPONENTS.md`, `SHELL-MOTION.md` |
-| 9. Tests and gates | **Done** | 2,599 tests, OK, 14 skipped (was 2,568 / 15 / plus three offscreen tests that had always skipped). See the commands below |
+| 9. Tests and gates | **Done** | 2,605 tests, OK, 7 skipped (was 2,568 / 15 / plus the offscreen tests that had always skipped). See the commands below |
 
-## The five defects the engine found
+## The seven defects the engine found
 
 1. **A read-only property was being assigned.** `StoreRecovery.qml` and
    `InputControls.qml` set `implicitWidth` on the `Text` used as a `Dialog`'s
@@ -74,6 +74,22 @@ the fact that a check never ran.
    versions. Finding that also surfaced two real unused imports in
    `tests/qml/ComponentGallery.qml`. A new test asserts the linter *rejects* QML
    that cannot compile, so a helper that silently lints nothing cannot come back.
+6. **`tests/test_shell_qml_adapters.py` had never executed a single test.** All
+   eight ran their own copy of the same four-line probe with the literal `python3`
+   and `QSG_RHI_BACKEND=software`, which Qt 6.5 rejects and which is not the
+   interpreter holding PySide6 in a separate prefix. Every one skipped with "PySide6
+   or native Qt runtime libraries unavailable" — a message that reads like a missing
+   dependency and was in fact a wrong interpreter. Rewritten around the shared
+   helper and the shared probe: nine tests, no skips.
+7. **`CompletionHarness.qml` demanded what the adapter correctly refuses.** It set
+   `actionsVisible = true`, which starts the owner and history probes, then required
+   `refreshOwner()` to return true — false while a probe is in flight. The harness
+   now finishes the probes the flag started and asserts a *second* request is
+   accepted only after they exit, and pumps the event loop between phases so the
+   restart the visualizer queues with `Qt.callLater` is observed rather than
+   declared missing. `CoreHarness` cannot build `ShellCore` for the layer-shell
+   reason in *Not claimed*, so it is its own test asserting the failing file and
+   line rather than one case inside a skipped loop.
 
 ## Performance
 
@@ -125,15 +141,20 @@ when it is absent); the script exists for sandboxes and for anyone reproducing t
 | `iarch-shell` starts, loads a test pack, the gallery shows all components | **Partial.** The launcher works and the gallery builds all 56 instances in a real QML engine. `iarch-shell start` is refused by the switch, correctly: the layer-shell window cannot be constructed without a compositor |
 | Switching the test pack at runtime changes colours, shapes and fonts without restarting | **Done for the runtime.** A bundle applies, a second one swaps the token, shape and motion values and the id, and a transition is requested. Whether the screen shows it is UNTESTED-LIVE |
 | A broken pack is rejected and the previous theme stays | **Done.** Unknown key, invented colour and malformed surface order are each refused with the previous id and tokens intact — asserted in the engine, from Python |
-| Services show graceful states when their tools are missing | **Done in code.** Each reports `available: false` with a message; `SurfaceContent.qml` renders "Battery unavailable", "Network unavailable", "Audio unavailable", "No media player", "CPU unavailable", "Tasks unavailable" |
-| No hex colours outside `Theme.qml`; all tests pass; report written | **Done.** `tools/lint_no_hex_qml.py` exits 0; 2,599 tests pass; this file |
+| Services show graceful states when their tools are missing | **Done in code.** Each reports `available: false` with a message; `SurfaceContent.qml` renders twelve such states — "Battery", "Network", "Audio", "Bluetooth", "Brightness", "CPU", "Clock", "Date", "Compositor", "Timer", "Stopwatch" and "Tasks", each "<thing> unavailable" — plus "No media player" |
+| No hex colours outside `Theme.qml`; all tests pass; report written | **Done.** `tools/lint_no_hex_qml.py` exits 0; 2,605 tests pass; this file |
 
 ## Commands and results
 
 ```
 $ python -m unittest discover -s tests -p 'test_*.py'
-Ran 2599 tests in 125.122s
-OK (skipped=14)
+Ran 2605 tests in 135.327s
+OK (skipped=7)
+
+# The seven skips, all named: 4 need luac (not installed here), 2 are the
+# "no engine" branch of a test whose other branch runs, 1 needs a backup that only
+# exists on a machine with user config. Every offscreen test that can run, runs:
+# this is down from 15 skips, because 8 were skipping on a wrong interpreter.
 
 $ pyside6-qmllint --required warning --unused-imports warning ... <49 files>
 (no output; exit 0 -- every warning level on by name, not "all off")

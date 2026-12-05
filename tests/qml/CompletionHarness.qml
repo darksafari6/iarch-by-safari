@@ -78,9 +78,23 @@ Item {
         if (root.actionCount !== 1 || root.dismissCount !== 1) return "notification action count wrong"
         notificationAdapter.queue = [{summary: "first"}, {summary: "second"}]
         notificationAdapter.drain()
+        // Showing actions starts both probes by itself (Notifications.qml, the
+        // actionsVisible handler). The harness used to set that flag and then
+        // demand a probe first, which the adapter correctly refuses while one is
+        // in flight -- so the assertion, not the adapter, was wrong. Finish the
+        // probes the flag started, then assert a second request is accepted.
         notificationAdapter.historyWriter.running = false
         notificationAdapter.historyWriter.exited(0, 0)
-        if (!notificationAdapter.refreshOwner() || !notificationAdapter.refreshHistory()) return "notification probes refused"
+        if (!notificationAdapter.ownerProbe.running || !notificationAdapter.historyReaderProcess.running)
+            return "showing actions did not start the owner and history probes"
+        notificationAdapter.ownerProbe.stdout.text = '{"available":true,"error":""}'
+        notificationAdapter.ownerProbe.running = false; notificationAdapter.ownerProbe.exited(0, 0)
+        notificationAdapter.historyReaderProcess.stdout.text = '{"schema_version":1,"items":[{"summary":"example"}]}'
+        notificationAdapter.historyReaderProcess.running = false; notificationAdapter.historyReaderProcess.exited(0, 0)
+        // A finished probe leaves the adapter free for the next request: the busy
+        // flag is cleared by the exit handler, not by whoever asked.
+        if (notificationAdapter.ownerBusy || notificationAdapter.historyBusy) return "probe stayed busy after exit"
+        if (!notificationAdapter.refreshOwner()) return "second owner request refused"
         notificationAdapter.ownerProbe.stdout.text = '{"available":true,"error":""}'
         notificationAdapter.ownerProbe.running = false; notificationAdapter.ownerProbe.exited(0, 0)
         notificationAdapter.historyReaderProcess.stdout.text = '{"schema_version":1,"items":[{"summary":"example"}]}'

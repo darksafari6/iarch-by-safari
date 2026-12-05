@@ -10,7 +10,7 @@ Legend: **[x]** is built, tested and committed. **UNTESTED-LIVE** means it needs
 compositor, a GPU or a real session and is recorded in `docs/UNVERIFIED.md`.
 
 - [x] **Task 1 — shell skeleton, IPC, lazy surfaces, launcher, opt-in autostart.**
-      `iarch/shell/shell.qml` (guarded) → `ShellCore.qml` creates 48 service
+      `iarch/shell/shell.qml` (guarded) → `ShellCore.qml` creates 46 service
       objects, `ThemeRuntime`, `SurfaceRegistry` and `SurfaceHost`; three
       `IpcHandler` targets — `iarch.theme` (apply/applyImmediate/status/commit/
       hello/ping/current/sessionReady/reload/lastError), `iarch.surface`
@@ -23,7 +23,7 @@ compositor, a GPU or a real session and is recorded in `docs/UNVERIFIED.md`.
       construct offscreen. `tests/test_shell_qml_engine.py` asserts that precise
       limit rather than hiding it.
 - [x] **Task 2 — services, one file each, demand-gated.**
-      48 adapter files under `iarch/shell/services/` covering every service the
+      46 QML files under `iarch/shell/services/` covering every service the
       plan names (Audio, Media, Network, Bluetooth, Battery, Brightness,
       Notifications, Compositor, Clock, Todo, Timer, Stopwatch, Stats, Visualizer,
       Sounds, Keyboard, Idle, Screenshot, Recorder, NightLight, InputToggles) plus
@@ -84,12 +84,12 @@ compositor, a GPU or a real session and is recorded in `docs/UNVERIFIED.md`.
       lint and the gallery load are all covered. `tools/qml_engine_env.sh` installs the
       engine the offscreen tests need into a throwaway prefix, and CI installs the
       wheel plus four system packages so those tests run there rather than skipping.
-      Full suite: **2,599 tests, OK, 14 skipped**.
+      Full suite: **2,605 tests, OK, 7 skipped**.
 - [x] **Acceptance review and report.** `docs/PART-REPORT-T2.md` rewritten.
 
 ## What this pass changed, and why it is the important part
 
-Five defects were found by *running* the shell that reading it could not find:
+Seven defects were found by *running* the shell that reading it could not find:
 
 | Defect | Why text tests missed it |
 | --- | --- |
@@ -98,6 +98,8 @@ Five defects were found by *running* the shell that reading it could not find:
 | A real projection bundle was refused because `order: []` arrives as a non-array QJSValue | `Array.isArray` fails only for a value that crossed from a helper process |
 | `Icon.qml` read outer ids from inside a `Component`; three qmllint warnings | neither is a syntax error, and the gallery had never loaded them |
 | The lint gate passed `-W 0`, removed in Qt 6.5, so it failed with a real linter and skipped without one | both look like "not a problem" in a summary line; the option had never been exercised against a real tool |
+| `tests/test_shell_qml_adapters.py` probed with `python3` and a backend variable Qt 6.5 rejects, so all eight tests always skipped | the skip message blamed a missing PySide6, which was present in a prefix |
+| `CompletionHarness.qml` required a probe call the adapter correctly refuses while one is in flight | the harness had never run, and the refusal is the behaviour under test |
 
 ## Not claimed by this part
 
