@@ -45,3 +45,6 @@ implemented and verified as described in the report.
 - Added live notification card actions and local image presentation in the
   sidebar, with tracked-object validation; source pins and untested-live checks
   are in `PART-REPORT-T2.md`. Other unchecked work remains.
+
+- Added per-surface entrance transitions with quality/reduced-motion fallback;
+  offscreen execution remains skipped here, and exit animations are not provided.

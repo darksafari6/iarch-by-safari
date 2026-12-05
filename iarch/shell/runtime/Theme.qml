@@ -71,6 +71,7 @@ QtObject {
     readonly property int spacingLarge: tokens.spacing.large
     readonly property int durationFast: Math.round(tokens.motion.fast * animationScale)
     readonly property int durationNormal: Math.round(tokens.motion.normal * animationScale)
+    readonly property int durationSlow: Math.round(tokens.motion.slow * animationScale)
     // FontLoader registers bundled families for the process. Prefer an installed
     // requested family; use the bundled equivalent when it is unavailable.
     function fontFamily(preferred, loader, fallback) {

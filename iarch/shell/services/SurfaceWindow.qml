@@ -24,11 +24,16 @@ PanelWindow {
     // A preview may overlay a running shell but must not reserve screen space.
     exclusiveZone: !preview && bar ? (vertical ? implicitWidth : implicitHeight) : 0
     color: Runtime.Theme.surface
-    SurfaceContent {
+    SurfaceEntrance {
         anchors.fill: parent
         surfaceName: root.surfaceName
-        vertical: root.vertical
-        services: root.services
+        edge: root.configuration.position
+        SurfaceContent {
+            anchors.fill: parent
+            surfaceName: root.surfaceName
+            vertical: root.vertical
+            services: root.services
+        }
     }
     C.ThemeTransition { id: transition; anchors.fill: parent; z: 100 }
     Connections {

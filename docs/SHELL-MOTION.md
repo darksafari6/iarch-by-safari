@@ -33,3 +33,10 @@ runtime policy changes remain UNTESTED-LIVE.
 `Surface` applies a theme-coloured decorative shadow only when the quality
 policy enables shadows. Compositor background blur is not implemented by this
 pure-QML effect. The shadow appearance and cost are UNTESTED-LIVE.
+
+`services/SurfaceEntrance.qml` is a pure QtQuick wrapper used when a lazy
+surface is created. It selects fade, scale, slide or no entrance from the
+validated per-surface motion tokens, applies the configured duration and easing,
+and resolves immediately for low quality or reduced motion. Windows are still
+unloaded immediately when hidden, so it does not provide an exit animation.
+Compositor geometry and actual transition rendering remain UNTESTED-LIVE.

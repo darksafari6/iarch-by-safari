@@ -312,3 +312,17 @@ sidebar, image providers, urgent styling, actions and dismissal. Verify that
 remote URLs are not loaded and capability changes behave correctly for senders.
 The notification history is not a live action source. The guarded shell and
 other open checklist items still mean Part 2 is not complete.
+
+### Per-surface entrance motion
+
+Added `services/SurfaceEntrance.qml` and wrapped lazy surface content with it.
+The entrance reads each validated surface's fade, slide, scale or none choice,
+duration tier and easing; low quality and reduced motion finish immediately.
+Hidden surfaces are still destroyed immediately rather than animating out.
+`tests/qml/SurfaceEntranceHarness.qml` and static assertions cover the fallback
+and duration mapping; the offscreen harness was skipped here due to absent
+native Qt libraries. Changed QML passed qmllint. The full suite ran 2,552 tests
+with 13 skipped; shell syntax, shellcheck, shell tests, generators, schema,
+contrast, TOML, keybind, legacy and gitlink gates passed. Real compositor
+transitions and performance remain **UNTESTED-LIVE**. This does not complete
+the guarded session shell or the remaining Part 2 tasks.

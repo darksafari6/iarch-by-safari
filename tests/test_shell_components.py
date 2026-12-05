@@ -159,6 +159,17 @@ class ComponentTests(unittest.TestCase):
         self.assertIn('state === "pending" || worker.running', bridge)
         self.assertIn('output.text.length > 1048576', bridge)
 
+    def test_surface_entrance_uses_pack_motion_and_accessibility_policy(self):
+        entrance = (ROOT / 'iarch/shell/services/SurfaceEntrance.qml').read_text()
+        window = (ROOT / 'iarch/shell/services/SurfaceWindow.qml').read_text()
+        self.assertNotIn('import Quickshell', entrance)
+        for snippet in ('Runtime.Theme.surfaceMotion[surfaceName]', 'Runtime.Theme.durationSlow',
+                        'Runtime.Theme.animationsEnabled', 'style === "none"', 'root.style === "scale"',
+                        'root.style !== "slide"', 'root.progress = 1'):
+            self.assertIn(snippet, entrance)
+        self.assertIn('SurfaceEntrance {', window)
+        self.assertIn('edge: root.configuration.position', window)
+
     def test_motion_inventory_and_clock(self):
         names = {p.stem for p in (COMPONENTS / 'motion').glob('*.qml')}
         self.assertEqual(names, {'ChamferReveal', 'CrossFade', 'HoverLift', 'NumberRoll', 'PressSquish',
@@ -213,7 +224,8 @@ for p in sorted(Path(sys.argv[1]).rglob("*.qml")) + [Path(p) for p in sys.argv[2
 '''
         result = subprocess.run(['python3', '-c', script, str(COMPONENTS), str(ROOT / 'iarch/shell/Gallery.qml'),
                                  str(ROOT / 'iarch/shell/services/SurfaceContent.qml'),
-                                 str(ROOT / 'iarch/shell/services/ServiceControls.qml')], capture_output=True,
+                                 str(ROOT / 'iarch/shell/services/ServiceControls.qml'),
+                                 str(ROOT / 'iarch/shell/services/SurfaceEntrance.qml')], capture_output=True,
                                 text=True, env=env, timeout=60)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
