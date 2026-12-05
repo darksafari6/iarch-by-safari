@@ -253,3 +253,13 @@ bundle; it does not prove a visible window or notification ownership. Doctor
 warns when no valid dynamic pack is selected or bundled fonts are missing: the
 runtime may retain a previous valid theme or use safe defaults and system fonts.
 Live IPC and fallback rendering remain UNTESTED-LIVE.
+
+### Core preview navigation
+
+The bar exposes explicit toggle requests for enabled overview, Today, system
+status and media panes. Buttons reflect registry visibility and do not change
+surface state until activated. In the isolated reference preview only, those
+panes are enabled in an in-memory copy of the reference layout; the selected
+session pack is not modified. Today shows the current month. The preview remains
+non-exclusive and does not own the notification bus. **UNTESTED-LIVE:** panel
+placement, pointer and keyboard interaction, and calendar updates on Hyprland.

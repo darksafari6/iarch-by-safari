@@ -3,6 +3,7 @@
 // UNTESTED-LIVE.
 import QtQuick
 import Quickshell.Io
+import "preview_layout.js" as PreviewLayout
 
 QtObject {
     id: root
@@ -40,7 +41,11 @@ QtObject {
             if (exitCode !== 0 || exitStatus !== 0) { root.error = errors.text.slice(0, 500) || "Selected theme reader failed"; return }
             try {
                 if (output.text.length > 1048576) throw new Error("response too large")
-                if (!root.runtime.acceptBundle(JSON.parse(output.text), true)) root.error = root.runtime.error
+                let bundle = JSON.parse(output.text)
+                // This is an isolated, non-exclusive preview only. Never alter
+                // a selected session pack or persist the preview layout.
+                if (root.referencePreview) bundle = PreviewLayout.withPreviewPanes(bundle)
+                if (!root.runtime.acceptBundle(bundle, true)) root.error = root.runtime.error
                 else root.error = ""
             } catch (e) { root.error = "Invalid selected theme response" }
         }

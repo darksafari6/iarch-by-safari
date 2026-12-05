@@ -98,6 +98,37 @@ class ComponentTests(unittest.TestCase):
             self.assertIn(snippet, core)
         self.assertIn('IARCH_SHELL_SKELETON_NOT_READY', (ROOT / 'iarch/shell/shell.qml').read_text())
 
+    def test_preview_panes_do_not_mutate_the_source(self):
+        node = shutil.which('node')
+        if not node:
+            self.skipTest('node unavailable')
+        script = '''
+const {withPreviewPanes} = require(process.argv[1]);
+const original = {surfaces: Object.fromEntries(['bar','overview','sidebar-left','sidebar-right','dock','osk'].map(x => [x, {enabled: false, position: 'center'}]))};
+const preview = withPreviewPanes(original);
+for (const x of ['overview','sidebar-left','sidebar-right','dock']) if (!preview.surfaces[x].enabled || original.surfaces[x].enabled) throw Error(x);
+if (preview.surfaces.osk.enabled || preview.surfaces.bar.enabled) throw Error('unrelated surface changed');
+if (preview.surfaces['sidebar-left'].position !== 'left' || preview.surfaces['sidebar-right'].position !== 'right' || preview.surfaces.dock.position !== 'bottom') throw Error('positions');
+if (withPreviewPanes(null) !== null) throw Error('invalid input');
+'''
+        result = subprocess.run([node, '-e', script, str(ROOT / 'iarch/shell/services/preview_layout.js')], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        startup = (ROOT / 'iarch/shell/services/StartupTheme.qml').read_text()
+        self.assertIn('if (root.referencePreview) bundle = PreviewLayout.withPreviewPanes(bundle)', startup)
+
+    def test_bar_navigation_is_pure_and_respects_registry(self):
+        nav = (ROOT / 'iarch/shell/services/BarNavigation.qml').read_text()
+        self.assertNotIn('import Quickshell', nav)
+        for name in ('overview', 'sidebar-left', 'sidebar-right', 'dock'):
+            self.assertIn('name: "' + name + '"', nav)
+        self.assertIn('state.available !== true', nav)
+        self.assertIn('Accessible.checked:', nav)
+        window = (ROOT / 'iarch/shell/services/SurfaceWindow.qml').read_text()
+        self.assertIn('root.registry.change(name, "toggle")', window)
+        host = (ROOT / 'iarch/shell/services/SurfaceHost.qml').read_text()
+        self.assertIn('registry: root.registry;', host)
+        self.assertIn('Components.CalendarMonth {', (ROOT / 'iarch/shell/services/SurfaceContent.qml').read_text())
+
     def test_surface_shadow_obeys_quality_policy(self):
         surface = (COMPONENTS / 'Surface.qml').read_text()
         self.assertIn('layer.enabled: Runtime.Theme.shadowsEnabled', surface)

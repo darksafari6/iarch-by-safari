@@ -379,3 +379,22 @@ of jsonschema; rerunning with PATH set passed. **UNTESTED-LIVE:** on Arch, run
 the installer twice, inspect the manifest and font cache, and uninstall in a
 disposable user account. The guarded Dynamic session and unchecked Part 2 work
 remain incomplete; this installer change does not change that status.
+
+### Core preview navigation
+
+The bar now has registry-gated controls for the overview, left and right
+sidebars and dock, with accessibility state and no action on initialization.
+A pure preview-only transformation enables these panes in the isolated
+reference preview without persisting or changing a session pack; the left
+sidebar also shows the current month. The OSK is intentionally not advertised
+as functional. Existing guarded session behavior is unchanged.
+
+Verification: Python discovery ran 2,560 tests with 14 skipped; six shell test
+suites, changed-file qmllint with fake types and QML colour lint passed. The
+preview-layout transformation ran under Node; the QML navigation harness was
+skipped because native Qt libraries are unavailable. **UNTESTED-LIVE:** run
+`iarch-shell preview` in a disposable Hyprland session, open and close each
+pane using the bar, check state and keyboard focus in horizontal and vertical
+layouts, verify calendar rollover and confirm Classic continues to own the
+notification bus. This is not evidence that the session shell is complete or
+safe for production: its existing readiness guard and default-false opt-in remain.

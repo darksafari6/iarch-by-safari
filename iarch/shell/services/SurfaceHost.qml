@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Safari — GPL-3.0-or-later
 // Each enabled visible surface owns its loader; hidden windows are destroyed.
 // Placeholder windows do not constitute finished themed surfaces. UNTESTED-LIVE.
+pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 
@@ -16,7 +17,7 @@ QtObject {
     function configuration(name) { return registry && registry.surfaces[name] ? registry.surfaces[name] : ({position: "center", variant: "default"}) }
     property var barLoader: LazyLoader {
         activeAsync: !!root.shown("bar")
-        SurfaceWindow { surfaceName: "bar"; configuration: root.configuration("bar"); services: root.services; preview: root.preview; themeRuntime: root.themeRuntime }
+        SurfaceWindow { surfaceName: "bar"; configuration: root.configuration("bar"); registry: root.registry; services: root.services; preview: root.preview; themeRuntime: root.themeRuntime }
     }
     property var overviewLoader: LazyLoader {
         activeAsync: !!root.shown("overview")

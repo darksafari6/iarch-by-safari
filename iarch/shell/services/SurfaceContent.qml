@@ -12,7 +12,9 @@ Item {
     id: root
     property string surfaceName: ""
     property var services: ({})
+    property var surfaces: ({})
     property bool vertical: false
+    signal toggleRequested(string name)
     readonly property var clock: services.clock || null
     readonly property var battery: services.battery || null
     readonly property var network: services.network || null
@@ -39,16 +41,41 @@ Item {
     readonly property string bluetoothLabel: bluetooth && bluetooth.available ? (bluetooth.powered ? "Bluetooth on" : "Bluetooth off") : "Bluetooth unavailable"
     readonly property string workspaceLabel: compositor && compositor.available ? "Workspaces " + compositor.workspaces.length : "Compositor unavailable"
 
-    Text {
-        anchors.centerIn: parent
-        width: parent.width - 24
+    BarNavigation {
+        id: navigation
         visible: root.surfaceName === "bar"
+        anchors.left: parent.left
+        anchors.top: parent.top
+        anchors.margins: Runtime.Theme.spacingSmall
+        width: root.vertical ? 40 : 4 * (40 + Runtime.Theme.spacingSmall)
+        height: root.vertical ? 4 * (40 + Runtime.Theme.spacingSmall) : 40
+        vertical: root.vertical
+        surfaces: root.surfaces
+        onToggleRequested: function(name) { root.toggleRequested(name) }
+    }
+    Text {
+        visible: root.surfaceName === "bar" && !root.vertical
+        anchors.left: navigation.right
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.margins: Runtime.Theme.spacingMedium
         textFormat: Text.PlainText
-        text: root.vertical ? root.clockLabel + "\n" + root.batteryLabel :
-              "iArch by Safari   " + root.clockLabel + "   " + root.batteryLabel + "   " + root.networkLabel
-        horizontalAlignment: Text.AlignHCenter
+        text: root.clockLabel + "   " + root.batteryLabel + "   " + root.networkLabel
+        horizontalAlignment: Text.AlignRight
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
+        color: Runtime.Theme.text
+        font.family: Runtime.Theme.fontUi
+    }
+    Text {
+        visible: root.surfaceName === "bar" && root.vertical
+        anchors.top: navigation.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.margins: Runtime.Theme.spacingSmall
+        textFormat: Text.PlainText
+        text: root.clock && root.clock.available ? root.clock.timeText.replace(":", "\n") : "–"
+        horizontalAlignment: Text.AlignHCenter
         color: Runtime.Theme.text
         font.family: Runtime.Theme.fontUi
     }
@@ -91,6 +118,12 @@ Item {
                 font.family: Runtime.Theme.fontUi
                 elide: Text.ElideRight
             }
+        }
+        Components.CalendarMonth {
+            visible: root.surfaceName === "sidebar-left" && !!root.clock && root.clock.available
+            height: visible ? implicitHeight : 0
+            year: root.clock && root.clock.available ? root.clock.now.getFullYear() : new Date().getFullYear()
+            month: root.clock && root.clock.available ? root.clock.now.getMonth() : new Date().getMonth()
         }
         ServiceControls { width: parent.width; surfaceName: root.surfaceName; services: root.services }
         NotificationList {

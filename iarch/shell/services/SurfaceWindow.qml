@@ -11,6 +11,7 @@ PanelWindow {
     property string surfaceName: ""
     property var configuration: ({position: "center", variant: "default"})
     property var services: ({})
+    property var registry: null
     property var themeRuntime: null
     property bool preview: false
     readonly property bool vertical: configuration.position === "left" || configuration.position === "right"
@@ -33,6 +34,8 @@ PanelWindow {
             surfaceName: root.surfaceName
             vertical: root.vertical
             services: root.services
+            surfaces: root.registry ? root.registry.surfaces : ({})
+            onToggleRequested: function(name) { if (root.registry) root.registry.change(name, "toggle") }
         }
     }
     C.ThemeTransition { id: transition; anchors.fill: parent; z: 100 }

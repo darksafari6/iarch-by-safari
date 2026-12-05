@@ -54,3 +54,6 @@ implemented and verified as described in the report.
 
 - Installer now safely installs bundled licensed fonts without enabling the
   experimental shell; manifest/cache and live verification are in the report.
+
+- Isolated preview now has registry-gated bar navigation and a calendar; QML
+  runtime and compositor interaction remain UNTESTED-LIVE. Session guard stays.
