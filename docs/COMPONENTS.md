@@ -9,13 +9,25 @@ explicitly allowlisted local notification image providers; it never fetches a
 remote album image. `Spectrum` consumes supplied samples and does not run a
 visualizer. See `docs/SHELL-SERVICES.md` for the model and service boundaries.
 
-This library remains **in progress**: its theme runtime and motion helpers have not been verified in a live session. A pure QtQuick
+This library is **built and load-tested offline**; nothing about it has been
+verified in a live session. Its theme runtime swaps a validated bundle in a real
+QML engine and keeps the previous theme when a pack is broken — that is
+`tests/test_shell_qml_engine.py`, not a screenshot. A pure QtQuick
 gallery previews all component types. `scripts/iarch-shell.sh gallery` launches
 an isolated preview with installed dynamic-pack choices through a validating
 helper. It does not launch the session shell or own notifications. This preview
-is UNTESTED-LIVE; its toolkit integration has only source-level verification. Styling is subject to future pack-token integration.
-The current components pass Qt's QML static lint when that tool is available;
-offscreen loads and live interaction remain UNTESTED-LIVE in this environment.
+is UNTESTED-LIVE; its toolkit integration has only source-level verification.
+Each component reads its colours, radii, type and durations from `runtime/Theme.qml`;
+none holds a colour of its own (`tools/lint_no_hex_qml.py` enforces it).
+The current components pass Qt's QML static lint **warning-free**
+(`pyside6-qmllint` over all 46 files in `components/`, `components/motion/` and
+`runtime/`; `tests/test_shell_components.py` asserts it), and they load: every one
+of 32 components and 11 motion helpers is built in a real QML engine under
+`QT_QPA_PLATFORM=offscreen`, 56 instances across the states that change a code
+path, by `tests/test_shell_qml_engine.py` and the gallery harness it drives. That
+proves every type, property and binding resolves — it is not a rendering claim.
+No frame has been drawn, no shader has run, and pointer, focus and screen-reader
+behaviour on a live session remain **UNTESTED-LIVE**.
 
 Four original upstream font binaries are vendored under `assets/fonts/`, with
 unmodified OFL licenses beside them and pinned provenance in the generated

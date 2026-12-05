@@ -33,7 +33,7 @@ Column {
         contentItem: Text {
             text: "A corrupt file will be preserved as a backup with its existing permissions before empty state is created. Valid or unsafe files are not reset."
             textFormat: Text.PlainText; color: Runtime.Theme.text; font.family: Runtime.Theme.fontUi
-            wrapMode: Text.Wrap; implicitWidth: 300
+            wrapMode: Text.Wrap; width: 300
         }
     }
     Text {

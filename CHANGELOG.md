@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.6.0 — the dynamic shell runs, offscreen
+
+- The shell is now exercised in a real QML engine, headless, as a permanent test
+  layer: all 32 components and 11 motion helpers (56 instances across the states
+  that change a code path), the theme runtime applying a bundle produced by the
+  real CLI helper, and every harness in `tests/qml/`. `pyside6-qmllint` is
+  warning-free across all 46 pure-QtQuick files.
+- Fixed four defects that only a real engine could find: a read-only
+  `implicitWidth` assignment that stopped two dialogs from constructing, a
+  `TodoList` harness calling members its delegate never had, a projection bundle
+  refused because a JSON `[]` crosses into QML as a non-array, and an `Icon`
+  component reading outer ids from inside a `Component`.
+- Added `iarch-shell perf --library`, which measures the component library's load
+  cost (56 instances, ~61 ms, 77 MB) against a budget, and states plainly that the
+  session budget of 3 percent idle CPU and 250 MB is measured against a running
+  shell and remains unverified.
+- Rewrote the Part 2 progress file and report against the tree, replacing an
+  "INCOMPLETE" inventory and 40 appended bullets with one task list and a report
+  that separates what was run from what needs a session. The session guard stays:
+  `WlrLayershell` attached properties cannot be supplied by a pure-QML double, so
+  the shell window is still the one piece that cannot be built without a compositor.
+
 ## 0.5.0 — dynamic theme foundations
 
 - Added a two-engine catalogue, one-shell doctor and rollback-capable shell

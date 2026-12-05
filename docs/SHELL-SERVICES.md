@@ -1,10 +1,15 @@
 # Shell services: current implementation and verification
 
-Part 2 is in progress. The Python data models do not poll. A minimal read-only
-status view connects clock, battery and network to the placeholder bar; the
-sidebars expose system status and a todo count. Stats and other demand-driven
-adapters run only while a surface that uses them is visible.
-No service in this file should be presented as verified live in the shell yet.
+Every adapter in this file is **built and load-tested**, and **none is verified
+live**. The QML adapters are constructed in a real QML engine by
+`tests/test_shell_qml_engine.py`; what has never happened is a running session for
+them to read. No PipeWire, MPRIS, UPower, BlueZ, NetworkManager, cava or Hyprland
+is present in this environment, so every live value below is UNTESTED-LIVE.
+
+The Python data models do not poll. Stats and the other demand-driven adapters run
+only while a surface that uses them is visible, and that gating is asserted
+structurally: every `active:` binding in `ShellCore.qml` must be a `shown()` or
+`barNeeds()` call, so a new service cannot start polling just by existing.
 
 | Module | Inputs | Outputs and failure behavior |
 | --- | --- | --- |
@@ -191,8 +196,16 @@ bus ownership and interaction with the live notification client remain unverifie
 sample. This enables an animation driver for the sample, so CPU measured during
 that sample is **not** an idle CPU measurement. The interval is not GPU render
 time, and missing or malformed IPC data is reported as unavailable. The sampler
-stops itself after three seconds. Neither sampling nor performance budgets have
-been verified on a real desktop.
+stops itself after three seconds. Neither sampling nor the session budget has been
+verified on a real desktop.
+
+`iarch-shell perf --library` measures the half that does not need a session: the
+component library's load. It builds all 56 gallery instances in a fresh process
+three times and reports the best run. Measured here, at balanced quality with no
+compositor: **~61 ms and 77 MB peak resident**, against a 400 ms / 120 MB library
+budget. That is a floor for the session budget, not evidence of it — the 3 percent
+idle-CPU and 250 MB limits are measured against a *running* shell, and no shell
+runs here. The JSON says so rather than reusing the library number.
 
 ### Opt-in development setup and startup
 

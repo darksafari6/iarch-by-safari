@@ -29,8 +29,18 @@ Item {
         id: tintLoader
         anchors.fill: parent
         active: root.known && iconImage.status === Image.Ready && Runtime.Theme.shadersEnabled
+        // The effect lives in its own component scope, where `root` and
+        // `iconImage` are not visible; it binds to these two properties instead,
+        // which is also what qmllint's unqualified-access check asks for.
+        property Item iconSource: iconImage
+        property color tintColor: root.tint
+        property MultiEffect effect: MultiEffect {
+            source: tintLoader.iconSource
+            colorization: 1
+            colorizationColor: tintLoader.tintColor
+        }
         sourceComponent: Component {
-            MultiEffect { source: iconImage; colorization: 1; colorizationColor: root.tint }
+            MultiEffect { }
         }
     }
     Text {

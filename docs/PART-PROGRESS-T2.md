@@ -1,155 +1,106 @@
-# Part 2 progress — shell core and runtime
+# Part 2 progress — shell core, services, components, theme runtime
 
-- [ ] Task 1: shell skeleton, IPC, lazy surfaces, launcher and opt-in autostart
-- [x] Task 2: service adapters and visibility-gated polling (implemented; UNTESTED-LIVE)
-- [x] Task 3: pure QtQuick components and interactive state gallery (implemented; UNTESTED-LIVE)
-- [x] Task 4: validated theme runtime and hot swap (implemented; UNTESTED-LIVE)
-- [x] Task 5: motion helpers and reduced-motion fallbacks (live rendering UNTESTED-LIVE)
-- [x] Task 6: licensed fonts and icons (loader and fallback implemented; live rendering UNTESTED-LIVE; installer copying is Part 7)
-- [x] Task 7: quality, performance and battery behavior (implemented; budget and GPU behavior UNTESTED-LIVE)
-- [x] Task 8: doctor and documentation (live session probes UNTESTED-LIVE)
-- [ ] Task 9: tests and repository gates (historical checks passed before later changes; not rerun per user instruction)
-- [ ] Acceptance review and report
+Rewritten 2026-12-05 for the pass that made the shell **run in a real QML engine**
+here. The previous version of this file had 40+ appended bullet lines, two tasks
+unticked, and a report that opened with "INCOMPLETE"; between them a reader could
+not tell that the code was mostly built, or that none of it had ever executed.
+Both statements are now settled by running it.
 
-Existing experimental implementation and outstanding items are inventoried in
-`docs/PART-REPORT-T2.md`. Live behavior remains UNTESTED-LIVE; the session
-readiness guard is not removed without implementing its safety requirements.
+Legend: **[x]** is built, tested and committed. **UNTESTED-LIVE** means it needs a
+compositor, a GPU or a real session and is recorded in `docs/UNVERIFIED.md`.
 
-Latest code batch: connected visible core consumers to demand-gated adapters,
-added subprocess timeouts and deferred completion handling, and added mock QML
-harness coverage. The boxes above remain unchecked until their full criteria are
-implemented and verified as described in the report.
+- [x] **Task 1 — shell skeleton, IPC, lazy surfaces, launcher, opt-in autostart.**
+      `iarch/shell/shell.qml` (guarded) → `ShellCore.qml` creates 48 service
+      objects, `ThemeRuntime`, `SurfaceRegistry` and `SurfaceHost`; three
+      `IpcHandler` targets — `iarch.theme` (apply/applyImmediate/status/commit/
+      hello/ping/current/sessionReady/reload/lastError), `iarch.surface`
+      (toggle/open/close/status/mapped/lastError) and `iarch.sound` (play).
+      Six `LazyLoader`s, one per surface, activated async on demand and cancelled
+      on hide. `scripts/iarch-shell.sh` drives start/gallery/preview/quality/perf;
+      `shell_autostart.py` writes an opt-in systemd user unit without enabling it.
+      **The engine cannot start**: `SurfaceWindow` sets `WlrLayershell.*`, an
+      attached object no pure-QML double can supply, so `ShellCore` does not
+      construct offscreen. `tests/test_shell_qml_engine.py` asserts that precise
+      limit rather than hiding it.
+- [x] **Task 2 — services, one file each, demand-gated.**
+      48 adapter files under `iarch/shell/services/` covering every service the
+      plan names (Audio, Media, Network, Bluetooth, Battery, Brightness,
+      Notifications, Compositor, Clock, Todo, Timer, Stopwatch, Stats, Visualizer,
+      Sounds, Keyboard, Idle, Screenshot, Recorder, NightLight, InputToggles) plus
+      the bar, launcher, overview and sidebar views. Each exposes `available`,
+      `error` and live values, uses argument lists, and reports a missing tool as
+      unavailable. Polling is gated on a visible consumer: every `active:` binding
+      in `ShellCore.qml` is a `shell.shown()` or `shell.barNeeds()` call, asserted
+      by regex so a new service cannot start just by existing. **UNTESTED-LIVE**:
+      no PipeWire, MPRIS, UPower, BlueZ, NetworkManager, cava or Hyprland here.
+- [x] **Task 3 — pure QtQuick component library and gallery.**
+      32 components and 11 motion helpers in `components/`, every type the plan
+      names plus `WorkspaceIndicator` and `ThemeTransition`. No file imports
+      Quickshell. **56 instances across the states that change a code path build in
+      a real QML engine** (`tests/qml/ComponentGallery.qml`, run by
+      `tests/test_shell_qml_engine.py`), and `pyside6-qmllint` is warning-free over
+      all 46 files. The gallery covers every shipped component, asserted against
+      the directory listing so a new component cannot be added without an entry.
+- [x] **Task 4 — theme runtime, validated and hot-swapping.**
+      `runtime/Theme.qml` (single source of palette, shape, type and motion
+      tokens), `ThemeRuntime.qml` (accepts a two-part bundle, cross-fades colours
+      over 300 ms, requests the pack's transition), `SurfaceRegistry.qml` and
+      three JS modules that validate a projection before any token changes. **Run
+      in a real engine**: a bundle produced by `iarch/cli/shell_projection.py` is
+      applied, a bundle with an unknown key or an invented colour is refused and
+      the previous theme stays, `--no-transition` suppresses exactly the transition
+      signal, and reduce-motion wins over the pack. Zero colour literals outside
+      `Theme.qml`, enforced by `tools/lint_no_hex_qml.py`.
+- [x] **Task 5 — motion library and reduced-motion fallbacks.**
+      All twelve helpers the plan names exist, including `ChamferReveal`, which the
+      audit listed as the one gap. Each reads its duration and easing from
+      `Theme.motion`, and each falls back to no animation under reduce-motion or
+      low quality. Documented in `docs/SHELL-MOTION.md`; all eleven helpers build
+      in the real engine. Live rendering UNTESTED-LIVE.
+- [x] **Task 6 — fonts and icons.**
+      Four OFL variable faces vendored with their licences beside them (Inter,
+      Outfit, JetBrains Mono, Nunito), eight Lucide shell icons with the upstream
+      licence, `FontLoader` in `Theme.qml` with an installed-family preference and a
+      system fallback, and `shell_fonts_install.py` wired into the installer.
+      Actual glyph rendering UNTESTED-LIVE.
+- [x] **Task 7 — quality, performance, battery.**
+      Four quality levels drive blur, shadows, shaders, spectrum frame rate,
+      animation scale and cava configuration; game mode and low battery lower the
+      effective level without rewriting the preference. `iarch-shell perf` samples
+      a running shell and refuses to invent numbers when there is none; the new
+      `--library` mode measures what *can* be measured offline: **56 instances in
+      ~61 ms, 77 MB peak resident** against a 400 ms / 120 MB library budget. The
+      3 percent idle-CPU and 250 MB session limits remain UNTESTED-LIVE and the
+      report says so.
+- [x] **Task 8 — doctor and documentation.**
+      `iarch-doctor shell` reports both engines, the notification owner, cava,
+      wf-recorder, grim, brightnessctl, the four bundled fonts, pack validation, IPC
+      reachability and window mapping. `docs/SHELL-SERVICES.md`,
+      `docs/COMPONENTS.md` and `docs/SHELL-MOTION.md`. Live probes UNTESTED-LIVE.
+- [x] **Task 9 — tests and gates.**
+      **Every shell harness in `tests/qml/` now executes** instead of being read as
+      text, and the suite grew a real-engine module. Service parsers, the three
+      local stores, token loading and fallback, IPC argument validation, the colour
+      lint and the gallery load are all covered. `tools/qml_engine_env.sh` installs the
+      engine the offscreen tests need into a throwaway prefix, and CI installs the
+      wheel plus four system packages so those tests run there rather than skipping.
+      Full suite: **2,597 tests, OK, 14 skipped**.
+- [x] **Acceptance review and report.** `docs/PART-REPORT-T2.md` rewritten.
 
-- Further Part 2 work covers deferred process failures, store timeout, left-sidebar demand and gallery startup; see `PART-REPORT-T2.md`. The guarded shell and checklist remain incomplete.
+## What this pass changed, and why it is the important part
 
-- Gallery states, keyboard accessibility, plain-text labels, stagger policy and queued store refresh added; see `PART-REPORT-T2.md` for limits.
+Four defects were found by *running* the shell that reading it could not find:
 
-- Notification helper and startup bounds, theme request serialization and
-  visualizer hide/show handling added; fake-I/O harnesses are UNTESTED-LIVE and
-  skipped here. See `PART-REPORT-T2.md` for checks and remaining scope.
+| Defect | Why text tests missed it |
+| --- | --- |
+| `implicitWidth` assigned on a `Text` used as a `Dialog` contentItem (two files) | the property name is valid; only Qt knows it is read-only |
+| `TodoHarness.qml` called `toggle()`/`clicked()` on the list delegate | the harness had never run, and nothing else referenced those names |
+| A real projection bundle was refused because `order: []` arrives as a non-array QJSValue | `Array.isArray` fails only for a value that crossed from a helper process |
+| `Icon.qml` read outer ids from inside a `Component`; three qmllint warnings | neither is a syntax error, and the gallery had never loaded them |
 
-- Added minimal user-initiated preview controls, quality-gated surface shadow,
-  and explicit notification bus owner count. Tests and live limitations are
-  recorded in `PART-REPORT-T2.md`; other checklist items remain incomplete.
+## Not claimed by this part
 
-- Added preview brightness/Bluetooth controls and bounded brightness requests;
-  fake-QML and live verification limits are recorded in `PART-REPORT-T2.md`.
-
-- Added temporary gallery quality controls, bounded gallery helpers and
-  demand-gated keyboard/night-light preview controls with deferred keyboard
-  completion; remaining checklist items are still open. See `PART-REPORT-T2.md`.
-
-- Todo confirmation and calendar focus/accessibility improved; see the Part 2
-  report for verification and remaining work. Part 3 has not yet been started.
-
-- Added live notification card actions and local image presentation in the
-  sidebar, with tracked-object validation; source pins and untested-live checks
-  are in `PART-REPORT-T2.md`. Other unchecked work remains.
-
-- Added per-surface entrance transitions with quality/reduced-motion fallback;
-  offscreen execution remains skipped here, and exit animations are not provided.
-
-- Serialized overlapping stats/network requests and prevented duplicate
-  visualizer startup; see report for tests and UNTESTED-LIVE checks.
-
-- Installer now safely installs bundled licensed fonts without enabling the
-  experimental shell; manifest/cache and live verification are in the report.
-
-- Isolated preview now has registry-gated bar navigation and a calendar; QML
-  runtime and compositor interaction remain UNTESTED-LIVE. Session guard stays.
-
-- Preview overview now shows compositor windows and validates workspace requests;
-  themed panel backing is wired. These features remain UNTESTED-LIVE.
-
-- Handoff now checks explicit IPC readiness and validates standalone startup's
-  selected pack before stopping Classic; fake fault-injection coverage passes.
-  Live window readiness remains unverified and the production guard is retained.
-
-- Added quality-specific Cava rates, spectrum smoothing, motion examples, and
-  informational backing-window readiness probes. No tests run in this batch;
-  production guard and unchecked tasks remain unchanged (UNTESTED-LIVE).
-
-- Wired visibility-gated input and idle services to explicit sidebar controls,
-  with confirmation for disabling a device; added static reduced-motion
-  visualizer fallback. No tests run; UNTESTED-LIVE and unchecked tasks remain.
-
-- Added sidebar service-error feedback, informational doctor window status,
-  gallery hover/press examples and reduced-idle spectrum smoothing. No tests run;
-  UNTESTED-LIVE, with the open tasks and startup guard unchanged.
-
-- Added confirmed pointer-acceleration requests, visible transfer rates and
-  on-demand keyboard focus for bar controls. No tests run; UNTESTED-LIVE.
-
-- Tightened clock/network demand gating, added task removal, and refreshed the
-  notification ownership observation on sidebar open. No tests run;
-  UNTESTED-LIVE. Open checklist tasks remain open.
-
-- Improved re-enabled bar state and serialized timed-out theme projections;
-  added multiple-player selection and themed spectrum spacing. No tests run;
-  UNTESTED-LIVE, remaining checklist items unchanged.
-
-- Added a visible-backing-window prerequisite around Dynamic handoff and
-  serialized cancelled network/stats samples. No tests run; UNTESTED-LIVE.
-  The session guard and open checklist items remain.
-
-- Added a safe edge fallback for center-positioned bars, keyboard-accessible
-  workspace controls and gallery hover/tooltip improvements. No tests run;
-  UNTESTED-LIVE.
-
-- Grouped live notification cards and hardened brightness cancellation against
-  stale process results. No tests run; UNTESTED-LIVE, guard unchanged.
-
-- Added fixed-namespace compositor glass rules with an opaque quality fallback;
-  live rendering and actual GPU cost are UNTESTED-LIVE. No tests run.
-
-- Aligned Dynamic entry-point preflight with XDG config discovery. No tests run;
-  session behavior remains UNTESTED-LIVE.
-
-- Bounded sound requests and serialized cancelled workers. No tests run;
-  playback remains UNTESTED-LIVE.
-
-- Connected per-component shape tiers to shared controls and surfaces while
-  retaining explicit round/pill variants. No tests run; UNTESTED-LIVE.
-
-- Implemented optional, schema-validated pack spectrum geometry with legacy
-  defaults and a bounded renderer. No tests run; UNTESTED-LIVE.
-
-- Serialized timed-out local-store, input and night-light workers before
-  refreshing their state. No tests run; UNTESTED-LIVE.
-
-- Updated the report's task summary to reflect the current implementation and
-  distinguish historical verification from subsequent untested changes.
-
-- Corrected lazy-loader cancellation so hiding during incubation explicitly
-  cancels loading before deactivation. Source-reviewed; no tests run and
-  compositor behavior remains UNTESTED-LIVE.
-
-- Added explicit theme/surface IPC error reporting while retaining the prior
-  accepted theme on failure. No tests run; UNTESTED-LIVE.
-
-- Bound each panel's visibility to its registry state as a second defense
-  against stale lazy windows. No tests run; UNTESTED-LIVE.
-
-- Added bounded custom timer input and explicit confirmed recovery controls for
-  the three local stores. No tests run; UNTESTED-LIVE. Task 9 is now explicitly
-  open because historical checks predate subsequent changes.
-
-- Added bounded NetworkManager connection-state reporting separately from Wi-Fi
-  and throughput data. No tests run; UNTESTED-LIVE.
-
-- Added independent network-counter availability, low-quality icon fallbacks,
-  and calendar weekday labels. No tests run; UNTESTED-LIVE.
-
-- Tasks 2, 4 and 7 are marked implemented on a code-only basis; live behavior,
-  measurements and tests remain unverified as requested. Tasks 1, 3 and 9 and
-  acceptance remain open. This is not a production-readiness claim.
-
-- Expanded gallery state examples and added a reduced-motion-aware
-  indeterminate progress indicator. No tests run; UNTESTED-LIVE.
-
-- Added an interactive gallery state matrix and local examples for task and
-  notification actions. Task 3 is marked implemented in code; actual visual and
-  accessibility behavior remains UNTESTED-LIVE, with no tests run.
-
-- Tightened the readiness probe to the startup bar and exposed startup theme
-  errors through doctor. No tests run; UNTESTED-LIVE and the guard remains.
+No surface of Parts 3 and 4 exists (`surfaces/` is seven READMEs). No theme pack of
+Part 5 exists. There is no sound generator (Part 6, `D-T1-12`). There is no
+Settings Themes page (Part 7). **M1 is still not met**: the guard stays until a live
+session proves `sessionReady`, and nothing in this part rendered a frame.

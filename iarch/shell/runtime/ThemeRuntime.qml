@@ -47,12 +47,30 @@ QtObject {
         return true
     }
 
+    // A JSON array that crosses from a helper process into a QML `var` can arrive
+    // as an object-like value that fails Array.isArray, and an empty list is the
+    // normal case for a surface order. Normalising here means the registry sees a
+    // real array whatever produced the bundle: the CLI helper, a test fixture or
+    // a future IPC payload.
+    function normaliseLists(bundle) {
+        let copy = JSON.parse(JSON.stringify(bundle))
+        if (!copy.surfaces) return copy
+        for (let name in copy.surfaces) {
+            let surface = copy.surfaces[name]
+            if (surface && !Array.isArray(surface.order)) {
+                let order = surface.order
+                surface.order = order && typeof order.length === "number" ? Array.prototype.slice.call(order) : []
+            }
+        }
+        return copy
+    }
+
     function acceptBundle(bundle, noTransition) {
-        if (!validBundle(bundle)) {
+        if (!validBundle(normaliseLists(bundle))) {
             error = "invalid theme bundle"
             return false
         }
-        let copied = JSON.parse(JSON.stringify(bundle))
+        let copied = normaliseLists(bundle)
         surfaceRegistry.configure(copied.surfaces)
         return acceptProjection(copied.theme, noTransition)
     }

@@ -100,7 +100,13 @@ def report(run=None, proc=Path('/proc'), delay=1.0, clock=time.monotonic, sleep=
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--json', action='store_true')
+    parser.add_argument('--library', action='store_true',
+                        help='measure what the QML library costs to load, instead of sampling a '
+                             'running shell; works with no session')
     args = parser.parse_args(argv)
+    if args.library:
+        from iarch.cli import iarch_shell_library_perf
+        return iarch_shell_library_perf.main(['--json'] if args.json else [])
     result = report()
     if args.json:
         print(json.dumps(result, indent=2))

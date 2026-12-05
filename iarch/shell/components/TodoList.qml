@@ -19,6 +19,11 @@ ListView {
         required property var modelData
         width: root.width
         height: Math.max(check.implicitHeight, removeButton.implicitHeight)
+        // A row can be activated without a pointer. toggle() does what a click
+        // does -- flips the control and emits clicked, so the handler above runs
+        // and the accepted model, not the flip, decides what is shown.
+        readonly property bool checked: check.checked
+        function toggle() { check.toggle(); check.clicked() }
         CheckBox {
             id: check
             anchors.left: parent.left

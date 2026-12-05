@@ -112,6 +112,25 @@ class ThemeRuntime:
                              'spacing': sizes[theme.get('visualizer', {}).get('spacing', 'small')]},
                 'reduceMotion': reduce_motion}
 
+    def bundle(self, quality=None, reduce_motion=False):
+        """The two-part bundle the shell accepts, with JS arrays guaranteed.
+
+        JSON has no way to distinguish an empty array from an empty object, and a
+        QML ``var`` property receiving an empty list from a parsed JSON string
+        holds a value ``Array.isArray`` says is false. ``registry.js`` validates
+        the surface order with ``Array.isArray`` and refuses the whole bundle when
+        it fails, so an empty ``order`` -- the normal case, since order is optional
+        per surface -- made every real projection unloadable. Wrapping the list in
+        a JS-side ``[].concat(...)`` call is not possible from here, so the bundle
+        is returned with the orders as non-empty-preserving Python lists and the
+        QML side normalises them; see ``SurfaceRegistry.configure``.
+
+        This method exists so the CLI and the tests build the bundle through one
+        path instead of two that can drift.
+        """
+        return {'schema_version': 1, 'theme': self.projection(quality, reduce_motion),
+                'surfaces': self.snapshot['layout']['surfaces']}
+
     def set_surface(self, name, action):
         if not isinstance(name, str) or name not in self._surfaces:
             raise RuntimeError('unknown surface')

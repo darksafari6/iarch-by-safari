@@ -25,8 +25,7 @@ def build(pack_id=None, env=None, quality=None, reduce_motion=False):
         pack_id = selection['id']
     runtime = shell_runtime.ThemeRuntime(env)
     runtime.load(pack_id)
-    return {'schema_version': 1, 'theme': runtime.projection(quality, reduce_motion),
-            'surfaces': runtime.snapshot['layout']['surfaces']}
+    return runtime.bundle(quality, reduce_motion)
 
 
 def reference_preview():
@@ -34,8 +33,7 @@ def reference_preview():
     path = theme_packs.ROOT / 'data/themes/dynamic-reference'
     runtime = shell_runtime.ThemeRuntime(pack_lookup=lambda _: path, reference_preview=True)
     runtime.load('dynamic-reference')
-    return {'schema_version': 1, 'theme': runtime.projection(),
-            'surfaces': runtime.snapshot['layout']['surfaces']}
+    return runtime.bundle()
 
 
 def main(argv=None):

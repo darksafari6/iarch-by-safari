@@ -71,7 +71,7 @@ Column {
         contentItem: Text {
             text: "This requests " + (confirmRaw.requested ? "disabling" : "allowing") + " pointer acceleration globally. The compositor may not confirm the change, and it may be reset on reload."
             textFormat: Text.PlainText; color: Runtime.Theme.text; font.family: Runtime.Theme.fontUi; wrapMode: Text.Wrap
-            implicitWidth: 300
+            width: 300
         }
     }
     Dialog {
@@ -84,7 +84,7 @@ Column {
         contentItem: Text {
             text: "Disable " + confirmDisable.deviceName + "? You may need a keyboard or another pointer to restore it."
             textFormat: Text.PlainText; color: Runtime.Theme.text; font.family: Runtime.Theme.fontUi; wrapMode: Text.Wrap
-            implicitWidth: 300
+            width: 300
         }
     }
     Text {

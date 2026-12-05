@@ -17,11 +17,12 @@ Item {
             if (itemId === "one") { root.requests++; root.requestedDone = done }
         }
     }
+    // Geometry drives delegate creation: a ListView builds no delegate for a
+    // zero-height viewport, so the list is a real size before anything is read.
     function exercise() {
         root.delegateItem = todo.itemAtIndex(0)
         if (!root.delegateItem || root.delegateItem.checked) return "delegate unavailable or wrong initial state"
         root.delegateItem.toggle()
-        root.delegateItem.clicked()
         if (root.requests !== 1 || !root.requestedDone || root.delegateItem.checked) return "unconfirmed mutation appeared successful"
         todo.items = [{id: "one", text: "Example", done: true}]
         return "ok"

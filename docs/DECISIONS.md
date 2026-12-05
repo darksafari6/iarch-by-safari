@@ -358,3 +358,50 @@ statistics and theme validation requests time out and ignore a response after
 the timeout. Deferred failed-start checks avoid treating a normal exit as a
 failure before its exit signal. These are local fakes and lint checks, not proof
 of live Quickshell or process signal ordering; see ENG-29.
+
+## D-T2-02 — The shell is tested in a real QML engine, offscreen
+
+Every shell test before this decision either read QML as text or evaluated a pure
+JS helper with Node. Both are worth keeping and neither can catch a wrong property,
+an assignment to a read-only one, an unresolvable type or a value that crosses
+from Python into QML with the wrong runtime shape — which is what actually stops a
+shell from starting. So a real engine is now part of the suite:
+`tests/test_shell_qml_engine.py` creates a headless `QGuiApplication` (PySide6,
+`QT_QPA_PLATFORM=offscreen`), builds all 56 gallery instances, feeds the theme
+runtime a bundle from the real CLI helper, and runs the harnesses in `tests/qml/`.
+
+It found four defects on its first run (a read-only `implicitWidth`, a harness
+calling a method the delegate never had, a projection bundle refused because a
+JSON `[]` arrives as a non-array, and three qmllint findings). The decision is to
+keep this as a **permanent** layer, not a one-off investigation, because each of
+those is invisible to a text assertion.
+
+Where Qt genuinely is not available the module skips with the reason its probe
+returned, never silently: a skip that looks like a pass is what made the old
+report unreadable. The engine is configured through two environment variables
+(`IARCH_QML_PYTHONPATH`, `IARCH_QML_SHIM_DIR`) so a CI image with a normal system
+Qt needs neither.
+
+What it does not do: render a frame. Shaders, blur, masks, fonts as glyphs and
+layer-shell geometry stay UNTESTED-LIVE, and `SurfaceWindow.qml` cannot be
+constructed at all because `WlrLayershell` is an attached object that no pure-QML
+double can supply. The guard stays for exactly that reason.
+
+## D-T2-03 — The performance budget is split into two measurements
+
+Task 7 asks for idle CPU under 3 percent and under 250 MB resident at balanced
+quality. Neither can be measured without a session, and the old state of affairs was
+that nothing was measured and the numbers lived only in prose. They are now split:
+
+- `iarch-shell perf` samples a **running** shell, and reports `unavailable` when
+  there is none. It never reports a zero that reads as compliance.
+- `iarch-shell perf --library` measures the half no session is needed for: the fixed
+  cost of loading the component library, in fresh processes (QML caches compiles on
+  disk, so a second load in one process measures the cache). Held to 400 ms and
+  120 MB — a fraction of the session limit, so a loaded tree still leaves room for a
+  frame.
+
+Measured here: 56 instances, ~61 ms, 77 MB. That is a **floor** for the session
+budget, and the JSON output says so in as many words rather than reusing the number.
+A test lowers the budget to zero and asserts the same measurement then fails, so the
+comparison is known to be live rather than decorative.

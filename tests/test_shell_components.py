@@ -5,11 +5,15 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from tests import test_shell_qml_engine as qml_engine  # noqa: E402  (shared Qt probe)
 COMPONENTS = ROOT / 'iarch/shell/components'
 EXPECTED = {'Avatar', 'CalendarMonth', 'Card', 'Chip', 'ContextMenu', 'CoverArt',
             'Dialog', 'Icon', 'IconButton', 'KeyboardKey', 'Keycap',
@@ -319,9 +323,11 @@ selected.activate(); if(n !== 1) throw Error('activation');
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_offscreen_load_when_qt_runtime_available(self):
-        env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QSG_RHI_BACKEND='software')
-        probe = subprocess.run(['python3', '-c', 'from PySide6.QtGui import QGuiApplication'],
-                               capture_output=True, text=True, env=env, timeout=20)
+        env = qml_engine.engine_environment()
+        if qml_engine.ENGINE_UNAVAILABLE:
+            self.skipTest(qml_engine.ENGINE_UNAVAILABLE)
+        probe = subprocess.run([sys.executable, '-c', 'from PySide6.QtGui import QGuiApplication'],
+                               capture_output=True, text=True, env=env, timeout=60)
         if probe.returncode:
             self.skipTest('PySide6 or native Qt runtime libraries unavailable')
         script = '''
@@ -340,7 +346,7 @@ for p in sorted(Path(sys.argv[1]).rglob("*.qml")) + [Path(p) for p in sys.argv[2
         sys.exit(1)
     obj.deleteLater()
 '''
-        result = subprocess.run(['python3', '-c', script, str(COMPONENTS), str(ROOT / 'iarch/shell/Gallery.qml'),
+        result = subprocess.run([sys.executable, '-c', script, str(COMPONENTS), str(ROOT / 'iarch/shell/Gallery.qml'),
                                  str(ROOT / 'iarch/shell/services/SurfaceContent.qml'),
                                  str(ROOT / 'iarch/shell/services/ServiceControls.qml'),
                                  str(ROOT / 'iarch/shell/services/SurfaceEntrance.qml')], capture_output=True,
@@ -348,14 +354,12 @@ for p in sorted(Path(sys.argv[1]).rglob("*.qml")) + [Path(p) for p in sys.argv[2
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_offscreen_theme_runtime_atomic_swap_when_qt_available(self):
-        env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QSG_RHI_BACKEND='software')
-        probe = subprocess.run(['python3', '-c', 'from PySide6.QtGui import QGuiApplication'],
-                               capture_output=True, text=True, env=env, timeout=20)
-        if probe.returncode:
-            self.skipTest('PySide6 or native Qt runtime libraries unavailable')
+        env = qml_engine.engine_environment()
+        if qml_engine.ENGINE_UNAVAILABLE:
+            self.skipTest(qml_engine.ENGINE_UNAVAILABLE)
         with tempfile.TemporaryDirectory() as temporary:
             env.update(HOME=temporary, IARCH_CONFIG_DIR=str(Path(temporary) / 'config'))
-            projection = subprocess.run(['python3', str(ROOT / 'iarch/cli/shell_projection.py'), '--reference-preview'],
+            projection = subprocess.run([sys.executable, str(ROOT / 'iarch/cli/shell_projection.py'), '--reference-preview'],
                                         capture_output=True, text=True, env=env, timeout=30)
             self.assertEqual(projection.returncode, 0, projection.stderr)
             qml = '''import QtQuick
@@ -402,7 +406,7 @@ bundle['surfaces']['bar']['enabled'] = False
 assert not obj.apply(json.dumps(bundle))
 assert obj.property('background').name() == '#456789' and obj.barVisible()
 '''
-            result = subprocess.run(['python3', '-c', script, qml, projection.stdout],
+            result = subprocess.run([sys.executable, '-c', script, qml, projection.stdout],
                                     capture_output=True, text=True, env=env, timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
