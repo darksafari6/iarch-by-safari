@@ -87,3 +87,7 @@ implemented and verified as described in the report.
 - Improved re-enabled bar state and serialized timed-out theme projections;
   added multiple-player selection and themed spectrum spacing. No tests run;
   UNTESTED-LIVE, remaining checklist items unchanged.
+
+- Added a visible-backing-window prerequisite around Dynamic handoff and
+  serialized cancelled network/stats samples. No tests run; UNTESTED-LIVE.
+  The session guard and open checklist items remain.

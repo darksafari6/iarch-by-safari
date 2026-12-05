@@ -301,3 +301,9 @@ and 60 frames per second. It stops with its consumer, and restarts on quality
 changes. Spectrum smoothing stops its timer once samples converge; reduced
 motion has a static fallback. CPU and frame-rate savings have not been measured.
 All of these integrations are **UNTESTED-LIVE**.
+
+The stats and network adapters serialize a cancelled or timed-out process before
+starting another sample. If a child never produces an exit event after it is
+cancelled, the affected adapter remains unavailable until the shell is restarted
+rather than risking attribution of a stale result to a newer request. This
+fail-closed behavior and rapid hide/reopen are **UNTESTED-LIVE**.

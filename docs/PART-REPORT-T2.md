@@ -524,3 +524,20 @@ No tests or lint were run per user instruction. In a disposable session, switch
 between themes with different enabled surfaces, force a projection timeout and
 retry after the child exits, and select between multiple MPRIS players. These
 changes are UNTESTED-LIVE; the production guard and open checklist items remain.
+
+### Handoff window prerequisite and sampler serialization (UNTESTED-LIVE)
+
+Standalone Dynamic handoff now requires a validated selected theme with an
+enabled startup bar and a `sessionReady` IPC response. A coordinated theme
+apply checks its startup bar before stopping Classic, then waits for a visible
+backing window after theme commit, rechecking the sole engine and notification
+owner around that wait. Failure follows the existing transaction recovery path;
+window visibility is not proof of compositor presentation. Stats and network
+cancelled children must exit before a replacement sample can start, avoiding
+late-result attribution to a new request. A missing exit event fails closed.
+
+No tests or lint were run, as requested. In a disposable session exercise
+successful handoff, missing bar, window timeout, lost notification ownership,
+transaction rollback, and rapid sidebar hide/reopen during sampling. All of
+these changes are **UNTESTED-LIVE**. The startup guard remains; this work does
+not establish that the incomplete Part 2 acceptance criteria are met.

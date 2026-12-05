@@ -63,6 +63,23 @@ def _signal(theme_id, run, no_transition=False):
     return isinstance(value, dict) and value.get('ok') is True and value.get('id') == theme_id
 
 
+def _wait_session_window(run, seconds=5.0):
+    """Wait for a themed backing window after coordinated theme commit.
+
+    This does not prove that the compositor displayed a frame. A timeout is a
+    transaction failure, so callers can restore the prior shell instead of
+    publishing a selection that has no visible startup surface.
+    """
+    deadline = time.monotonic() + max(0.0, seconds)
+    while True:
+        answer = theme_engine.ipc_call(theme_engine.IPC_TARGET_THEME, 'sessionReady', run=run)
+        if answer is not None and not answer.timed_out and answer.ok and answer.stdout.strip().lower() == 'true':
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(min(0.05, max(0.0, deadline - time.monotonic())))
+
+
 def _checkpoint_path(env):
     return configstore.state_dir(env) / 'theme-rollback.json'
 
@@ -287,6 +304,8 @@ def _apply_locked(pack_path, render, *, env=None, run=None, play_sound=None, no_
         raise ApplyError('unknown output action')
     from iarch.cli import theme_dynamic_recovery, theme_engine_transaction
     previous = theme_records.read_selection(env)
+    if previous['engine'] != 'dynamic' and not docs['layout']['surfaces']['bar']['enabled']:
+        raise ApplyError('the Dynamic theme must enable its startup bar before switching engines')
     try:
         theme_dynamic_recovery.verify_engine(previous['engine'], env, run)
     except RuntimeError as exc:
@@ -310,6 +329,12 @@ def _apply_locked(pack_path, render, *, env=None, run=None, play_sound=None, no_
         changed, _ = session_theme._apply_actions(actions, env, rollback_on_failure=False)
         if not _signal(docs['theme']['id'], run, no_transition):
             raise ApplyError('dynamic shell did not acknowledge the theme')
+        if handoff:
+            theme_dynamic_recovery.verify_engine('dynamic', env, run)
+            if not _wait_session_window(run):
+                raise ApplyError('dynamic shell did not create a visible backing window')
+            # Ownership and process identity may change during the IPC wait.
+            theme_dynamic_recovery.verify_engine('dynamic', env, run)
         reload_result = compositor.reload(run=run)
         if not reload_result['reloaded']:
             raise ApplyError('compositor reload failed')

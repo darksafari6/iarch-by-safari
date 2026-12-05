@@ -222,7 +222,9 @@ def verified_switch(target_id, env=None, *, run=None, spawn=None, clock=None, sl
         if target_id == engines.ENGINE_DYNAMIC and not coordinated:
             from iarch.cli import shell_projection
             try:
-                shell_projection.build(env=env)
+                bundle = shell_projection.build(env=env)
+                if not bundle['surfaces']['bar']['enabled']:
+                    raise ValueError('the selected Dynamic theme has no enabled startup bar')
             except (ValueError, OSError, ImportError) as exc:
                 report['verdict'] = 'refused'
                 raise RefusedError(f'no valid selected Dynamic theme: {exc}; nothing was stopped', report) from exc

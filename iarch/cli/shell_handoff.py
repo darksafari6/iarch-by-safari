@@ -60,7 +60,10 @@ class ProcessControl:
         """A Dynamic process must expose the expected shell IPC, not only a bus name."""
         if name != theme_engine.ENGINE_DYNAMIC:
             return True
-        method = 'ping' if self.require_theme else 'hello'
+        # Standalone starts must expose a theme-backed visible window as well
+        # as transport. Coordinated applies cannot require this until the new
+        # theme has been committed; they use the transport-only handshake here.
+        method = 'sessionReady' if self.require_theme else 'hello'
         answer = theme_engine.ipc_call(theme_engine.IPC_TARGET_THEME, method, run=self.run)
         return bool(answer is not None and not answer.timed_out and answer.ok
                     and answer.stdout.strip().lower() == 'true')
