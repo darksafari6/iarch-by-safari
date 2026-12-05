@@ -359,3 +359,23 @@ schema, contrast, TOML, keybind, legacy and gitlink workflow gates passed.
 **UNTESTED-LIVE:** repeatedly hide and reopen the sidebar and dock while the
 helpers finish, and confirm one process per service and fresh samples on reopen.
 The session shell remains guarded and Part 2 is not complete.
+
+### Installer: bundled shell fonts
+
+`install.sh` now offers a nonfatal bundled-font step. It copies the four
+licensed font faces and their OFL notices into the user's font directory,
+records only newly created files in the existing uninstall manifest, and
+refreshes fontconfig when available. The helper refuses collisions and symlink
+escapes, leaves identical existing assets unclaimed, and removes its own
+unchanged partial writes after errors. Font installation does not enable or
+start Dynamic. A manifest write failure is warned about and may leave an
+unrecorded installed asset for manual removal. Shell-local FontLoader remains
+available if installation is skipped.
+
+Verification: installer/font tests and shellcheck passed; full Python discovery
+ran 2,557 tests with 13 skipped; shell workflow tests and QML colour lint passed.
+An initial run without the virtual environment on PATH failed a subprocess import
+of jsonschema; rerunning with PATH set passed. **UNTESTED-LIVE:** on Arch, run
+the installer twice, inspect the manifest and font cache, and uninstall in a
+disposable user account. The guarded Dynamic session and unchecked Part 2 work
+remain incomplete; this installer change does not change that status.

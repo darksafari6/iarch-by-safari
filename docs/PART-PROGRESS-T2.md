@@ -51,3 +51,6 @@ implemented and verified as described in the report.
 
 - Serialized overlapping stats/network requests and prevented duplicate
   visualizer startup; see report for tests and UNTESTED-LIVE checks.
+
+- Installer now safely installs bundled licensed fonts without enabling the
+  experimental shell; manifest/cache and live verification are in the report.
