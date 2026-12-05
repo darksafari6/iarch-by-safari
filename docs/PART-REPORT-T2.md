@@ -652,3 +652,13 @@ the loader's cancellation logic. Closing a surface therefore hides an existing
 panel even before deferred destruction completes. No tests or lint were run per
 user instruction. Verify rapid open/close and theme changes in a disposable
 compositor session; the guarded startup and open acceptance items remain.
+
+### Persistent-service controls (UNTESTED-LIVE)
+
+The left sidebar now permits a bounded custom timer duration, reset, and
+explicit confirmed recovery for corrupt task, timer and stopwatch stores. The
+existing helper refuses valid or unsafe files and preserves corrupt bytes with
+their original permissions before reset; the UI displays the backup location.
+No tests or lint were run per user instruction. Exercise recovery with disposable
+corrupt files and check timer persistence and user confirmation in a live session.
+The production guard and open Part 2 tasks remain.

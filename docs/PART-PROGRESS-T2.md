@@ -8,7 +8,7 @@
 - [x] Task 6: licensed fonts and icons (loader and fallback implemented; live rendering UNTESTED-LIVE; installer copying is Part 7)
 - [ ] Task 7: quality, performance and battery behavior
 - [x] Task 8: doctor and documentation (live session probes UNTESTED-LIVE)
-- [x] Task 9: tests and repository gates (native Qt harnesses skipped; live integration UNTESTED-LIVE)
+- [ ] Task 9: tests and repository gates (historical checks passed before later changes; not rerun per user instruction)
 - [ ] Acceptance review and report
 
 Existing experimental implementation and outstanding items are inventoried in
@@ -129,3 +129,7 @@ implemented and verified as described in the report.
 
 - Bound each panel's visibility to its registry state as a second defense
   against stale lazy windows. No tests run; UNTESTED-LIVE.
+
+- Added bounded custom timer input and explicit confirmed recovery controls for
+  the three local stores. No tests run; UNTESTED-LIVE. Task 9 is now explicitly
+  open because historical checks predate subsequent changes.

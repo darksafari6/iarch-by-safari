@@ -98,9 +98,23 @@ Column {
         visible: root.surfaceName === "sidebar-left"
         height: visible ? implicitHeight : 0
         spacing: Runtime.Theme.spacingSmall
-        C.PillButton { text: "Timer 5 min"; enabled: !!root.timer && root.timer.available && !root.timer.busy; onClicked: root.timer.setSeconds(300) }
+        C.TextField {
+            id: timerMinutes
+            implicitWidth: 100
+            placeholderText: "Minutes"
+            Accessible.name: "Timer duration in minutes"
+            inputMethodHints: Qt.ImhDigitsOnly
+            validator: IntValidator { bottom: 1; top: 10080 }
+            enabled: !!root.timer && root.timer.available && !root.timer.busy
+        }
+        C.PillButton {
+            text: "Set timer"
+            enabled: !!root.timer && root.timer.available && !root.timer.busy && timerMinutes.acceptableInput && timerMinutes.text.length > 0
+            onClicked: root.timer.setSeconds(Number(timerMinutes.text) * 60)
+        }
         C.PillButton { objectName: "timerStart"; text: "Start timer"; enabled: !!root.timer && root.timer.available && !root.timer.busy; onClicked: root.timer.start() }
         C.PillButton { text: "Pause timer"; enabled: !!root.timer && root.timer.available && !root.timer.busy; onClicked: root.timer.pause() }
+        C.PillButton { text: "Reset timer"; enabled: !!root.timer && root.timer.available && !root.timer.busy; onClicked: root.timer.reset() }
     }
     Flow {
         width: root.width
@@ -135,11 +149,7 @@ Column {
         onToggled: function(itemId, done) { root.todo.toggle(itemId, done) }
         onRemoveRequested: function(itemId) { root.todo.remove(itemId) }
     }
-    Text {
-        width: root.width
-        visible: root.surfaceName === "sidebar-left" && !!root.todo && root.todo.error !== ""
-        height: visible ? implicitHeight : 0
-        text: root.todo ? root.todo.error : ""
-        textFormat: Text.PlainText; color: Runtime.Theme.error; font.family: Runtime.Theme.fontUi; wrapMode: Text.Wrap
-    }
+    StoreRecovery { width: root.width; visible: root.surfaceName === "sidebar-left"; height: visible ? implicitHeight : 0; store: root.todo; label: "Tasks" }
+    StoreRecovery { width: root.width; visible: root.surfaceName === "sidebar-left"; height: visible ? implicitHeight : 0; store: root.timer; label: "Timer" }
+    StoreRecovery { width: root.width; visible: root.surfaceName === "sidebar-left"; height: visible ? implicitHeight : 0; store: root.stopwatch; label: "Stopwatch" }
 }
