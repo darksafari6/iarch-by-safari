@@ -38,3 +38,6 @@ implemented and verified as described in the report.
 - Added temporary gallery quality controls, bounded gallery helpers and
   demand-gated keyboard/night-light preview controls with deferred keyboard
   completion; remaining checklist items are still open. See `PART-REPORT-T2.md`.
+
+- Todo confirmation and calendar focus/accessibility improved; see the Part 2
+  report for verification and remaining work. Part 3 has not yet been started.

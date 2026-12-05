@@ -18,7 +18,13 @@ ListView {
         width: root.width
         text: String(modelData.text || "")
         checked: modelData.done === true
-        onToggled: root.toggled(String(modelData.id || ""), checked)
+        // Keep the last accepted model visible until the asynchronous store
+        // confirms a change. A failed request must not look successful.
+        onClicked: {
+            let requested = checked
+            checked = Qt.binding(function() { return check.modelData.done === true })
+            root.toggled(String(modelData.id || ""), requested)
+        }
         contentItem: Text { textFormat: Text.PlainText; text: check.text; color: Runtime.Theme.text; font.family: Runtime.Theme.fontUi; leftPadding: check.indicator.width + 8; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight }
     }
 }

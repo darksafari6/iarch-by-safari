@@ -477,3 +477,8 @@ qmllint uses synthetic Quickshell types, not a compositor, real bus or audio.
   and verify late results do not change the accepted pack. Open and close the
   right sidebar and explicitly cycle the keyboard and toggle night light; verify
   failed/missing helpers and confirm no device change occurs on merely opening it.
+
+- **UNTESTED-LIVE (todo and calendar controls):** toggle a todo while the store
+  succeeds, fails, and times out; ensure its check mark reflects the confirmed
+  state. Navigate the calendar using a keyboard and screen reader and verify
+  focused and selected dates are distinguishable.

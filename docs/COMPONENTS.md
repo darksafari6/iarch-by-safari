@@ -39,3 +39,8 @@ The isolated gallery exposes temporary quality and reduced-motion selectors for
 inspecting the current projection; these controls do not persist preferences.
 Catalogue and projection helpers time out after ten seconds and ignore late
 results. Gallery rendering and interaction remain UNTESTED-LIVE.
+
+`TodoList` emits a requested toggle but displays the last accepted model until
+its caller supplies an updated model; this avoids presenting a failed write as
+saved. Calendar day controls expose their complete date, selected state and
+focus border. Native Qt and screen-reader behavior are UNTESTED-LIVE.

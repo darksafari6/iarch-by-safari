@@ -273,3 +273,18 @@ behavior remain **UNTESTED-LIVE**.
 Part 2 is still not complete: the session entry point remains guarded and
 actual surface designs, comprehensive gallery states, background blur and
 full integration are not delivered. No final version bump is claimed.
+
+### Confirmed todo state and calendar accessibility
+
+The pure todo list now restores its checked binding to the last accepted model
+before emitting an explicit mutation request, so a rejected or pending write is
+not displayed as saved. Calendar day controls expose full accessible dates,
+selection state, and keyboard-focus outlines. A new `tests/qml/TodoHarness.qml`
+checks the request/confirmation boundary using a pure QML model; this offscreen
+runtime test was skipped here due to missing native Qt libraries. Changed files
+passed qmllint; the full Python suite ran 2,548 tests with 11 skipped, and workflow
+shell syntax, shellcheck, shell suites, generators, schema, contrast, TOML,
+keybind, legacy and gitlink gates passed. Actual screen-reader and store
+interaction remain **UNTESTED-LIVE**. Part 2 is still incomplete and Part 3 has
+not been started: the session shell remains guarded and the remaining work
+identified above has not been delivered.
