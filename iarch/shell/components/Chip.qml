@@ -6,6 +6,7 @@ Rectangle {
     id: root
     property string text: ""
     property bool active: false
+    opacity: enabled ? 1 : 0.55
     implicitWidth: label.implicitWidth + 24
     implicitHeight: 30
     radius: Math.min(height / 2, Runtime.Theme.componentRadius("chip"))

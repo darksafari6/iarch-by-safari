@@ -143,3 +143,6 @@ implemented and verified as described in the report.
 - Tasks 2, 4 and 7 are marked implemented on a code-only basis; live behavior,
   measurements and tests remain unverified as requested. Tasks 1, 3 and 9 and
   acceptance remain open. This is not a production-readiness claim.
+
+- Expanded gallery state examples and added a reduced-motion-aware
+  indeterminate progress indicator. No tests run; UNTESTED-LIVE.

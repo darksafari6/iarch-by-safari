@@ -130,16 +130,23 @@ Window {
                 C.Slider { value: 0.5; enabled: false; Accessible.name: "Disabled slider" }
                 C.ProgressBar { value: 0; Accessible.name: "Empty progress" }
                 C.ProgressBar { value: 1; Accessible.name: "Complete progress" }
+                C.ProgressBar { indeterminate: true; Accessible.name: "Indeterminate progress" }
+                C.ProgressBar { value: 0.5; enabled: false; Accessible.name: "Disabled progress" }
                 C.RingGauge { value: 0; label: "Empty" }
                 C.RingGauge { value: 1; label: "Full" }
                 C.Segmented { options: ["First", "Second"]; selectedIndex: 0 }
                 C.Segmented { options: ["Disabled", "Selection"]; selectedIndex: 1; enabled: false }
                 C.TextField { text: "Filled text"; Accessible.name: "Filled text field" }
                 C.TextField { placeholderText: "Disabled field"; enabled: false; Accessible.name: "Disabled text field" }
+                C.TextField { text: "Read-only text"; readOnly: true; Accessible.name: "Read-only text field" }
+                C.SearchPill { enabled: false; Accessible.name: "Disabled search" }
+                C.Tabs { options: ["Overview", "Details"]; selectedIndex: 1; enabled: false }
+                C.Chip { text: "Disabled chip"; enabled: false }
                 C.KeyboardKey { text: "A"; enabled: false }
                 C.CalendarMonth { selectedDay: 15 }
                 C.TodoList { items: [] }
                 C.Icon { name: "missing"; glyph: "?" }
+                C.CoverArt { localSource: "https://example.invalid/blocked.png"; Accessible.name: "Remote image blocked, fallback cover" }
                 C.Spectrum { samples: []; barCount: 7 }
             }
             Text { text: "Motion examples"; color: Runtime.Theme.text; font.family: Runtime.Theme.fontDisplay; font.pixelSize: 20 }

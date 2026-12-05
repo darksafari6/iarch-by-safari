@@ -680,3 +680,12 @@ creating its tint shader when effects are disabled and uses a theme-coloured
 text fallback; the calendar includes weekday headings. These code paths and
 their appearance remain UNTESTED-LIVE. No tests or lint were run per user
 instruction. Part 2's open checklist items and production guard remain.
+
+### Gallery state coverage (UNTESTED-LIVE)
+
+The gallery now includes indeterminate and disabled progress, read-only and
+disabled inputs, disabled tabs and chip, and a blocked-remote-art fallback.
+The pure progress component provides a quality-aware indeterminate animation
+with a static reduced-motion fallback. This expands coverage but is not claimed
+to prove every component state or accessibility behavior. No tests or lint were
+run per user instruction. The startup guard and open acceptance items remain.
