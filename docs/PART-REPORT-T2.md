@@ -8,7 +8,7 @@ the default. Do not remove the guard based on this report.
 | --- | --- | --- |
 | Shell core | Partial | `ShellCore.qml`, `SurfaceHost.qml`, `SurfaceIpc.qml`, `ThemeBridge.qml`, `StartupTheme.qml` implement six lazy surface hosts and IPC. Handoffs require an owner, transport, accepted theme and visible backing window. Production entry remains guarded; live startup and compositor presentation are unverified. |
 | Services | Done (code; UNTESTED-LIVE) | Native and helper-backed adapters, demand gating, persistent stores, capture, input, media and notification views are implemented in `iarch/shell/services/`. Real device behavior and all lifecycle paths remain unverified. |
-| Components and gallery | Partial | Pure `components/`, interactive gallery and preview, component shape tiers, keyboard navigation and motion examples exist. Complete state and accessibility coverage has not been verified. |
+| Components and gallery | Done (code; UNTESTED-LIVE) | Pure `components/`, interactive gallery and state matrix, preview, component shape tiers, keyboard navigation and motion examples are implemented. Complete state and accessibility behavior has not been verified. |
 | Theme runtime | Done (code; UNTESTED-LIVE) | Strict projection validation, previous-theme retention on invalid data, colour interpolation, shape, motion and surface registry updates are implemented. Live switching and transactional interaction remain unverified. |
 | Motion | Done (UNTESTED-LIVE) | Pure motion helpers in `components/motion/`, quality and reduced-motion policy, and `docs/SHELL-MOTION.md`. |
 | Fonts and icons | Done (UNTESTED-LIVE) | Licensed assets, FontLoaders, fallbacks and installer helper. |
@@ -689,3 +689,14 @@ The pure progress component provides a quality-aware indeterminate animation
 with a static reduced-motion fallback. This expands coverage but is not claimed
 to prove every component state or accessibility behavior. No tests or lint were
 run per user instruction. The startup guard and open acceptance items remain.
+
+### Interactive gallery state matrix (UNTESTED-LIVE)
+
+The gallery now includes a shared enabled/disabled and checked-state matrix for
+interactive controls, plus local task toggle/removal/reset and notification
+request feedback. Existing examples cover component variants, boundaries,
+keyboard focus, reduced motion and the two isolated reference projections. Task
+3 is marked implemented on a code-only basis; visual, screen-reader and full
+state coverage have not been verified. No tests or lint were run per user
+instruction. The guarded session startup, test/gate task and acceptance remain
+open.

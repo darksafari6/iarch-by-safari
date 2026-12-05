@@ -17,7 +17,13 @@ Window {
     property var themes: []
     property string error: ""
     property bool showMotionSamples: true
+    property string lastExampleAction: ""
+    property var exampleTasks: [{id: "one", text: "Example task", done: false}, {id: "two", text: "Completed task", done: true}]
     signal themeRequested(string themeId)
+    function updateTask(itemId, done) {
+        exampleTasks = exampleTasks.map(function(item) { return item.id === itemId ? {id: item.id, text: item.text, done: done} : item })
+    }
+    function removeTask(itemId) { exampleTasks = exampleTasks.filter(function(item) { return item.id !== itemId }) }
 
     ScrollView {
         anchors.fill: parent
@@ -94,16 +100,27 @@ Window {
                 C.Keycap { label: "Ctrl" }
                 C.KeyboardKey { text: "A" }
                 C.CalendarMonth { }
-                C.TodoList { items: [{id: "one", text: "Example task", done: false}, {id: "two", text: "Completed task", done: true}] }
+                C.TodoList {
+                    items: root.exampleTasks
+                    onToggled: function(itemId, done) { root.updateTask(itemId, done) }
+                    onRemoveRequested: function(itemId) { root.removeTask(itemId) }
+                }
                 C.NotificationCard {
                     title: "Notification"; body: "A regular notification"
                     actions: [{identifier: "open", text: "Open"}, {identifier: "reply", text: "Reply"}]
+                    onActionRequested: function(identifier) { root.lastExampleAction = "Notification action: " + identifier }
+                    onDismissed: root.lastExampleAction = "Notification dismissal requested"
                 }
                 C.NotificationCard { title: "Urgent"; body: "An urgent notification"; variant: "urgent" }
-                C.NotificationCard { title: "Track title"; body: "Artist"; variant: "media" }
-                C.WorkspaceDots { count: 5; current: 1; shape: "dots" }
-                C.WorkspaceDots { count: 5; current: 2; shape: "bubbles" }
-                C.WorkspaceDots { count: 5; current: 3; shape: "pill" }
+                C.NotificationCard {
+                    title: "Track title"; body: "Artist"; variant: "media"
+                    onPreviousRequested: root.lastExampleAction = "Previous track requested"
+                    onToggleRequested: root.lastExampleAction = "Play or pause requested"
+                    onNextRequested: root.lastExampleAction = "Next track requested"
+                }
+                C.WorkspaceDots { count: 5; current: 1; shape: "dots"; onSelected: function(index) { current = index } }
+                C.WorkspaceDots { count: 5; current: 2; shape: "bubbles"; onSelected: function(index) { current = index } }
+                C.WorkspaceDots { count: 5; current: 3; shape: "pill"; onSelected: function(index) { current = index } }
                 C.WorkspaceIndicator { current: 2; occupied: [1, 2, 4]; style: "pill-group" }
                 C.WindowTile { text: "Window"; iconText: "□" }
                 C.Toast { message: "Saved successfully" }
@@ -112,6 +129,8 @@ Window {
                 C.PillButton { text: "Dialog"; onClicked: dialog.open() }
                 C.PillButton { id: tooltipButton; text: "Tooltip"; onHoveredChanged: tip.visible = hovered || activeFocus; onActiveFocusChanged: tip.visible = hovered || activeFocus }
             }
+            Text { text: root.lastExampleAction; visible: text !== ""; color: Runtime.Theme.secondary; font.family: Runtime.Theme.fontUi; textFormat: Text.PlainText }
+            C.PillButton { text: "Reset example tasks"; onClicked: root.exampleTasks = [{id: "one", text: "Example task", done: false}, {id: "two", text: "Completed task", done: true}] }
             Text { text: "Control states and boundaries"; color: Runtime.Theme.text; font.family: Runtime.Theme.fontDisplay; font.pixelSize: 20 }
             Flow {
                 width: parent.width - 40
@@ -149,6 +168,8 @@ Window {
                 C.CoverArt { localSource: "https://example.invalid/blocked.png"; Accessible.name: "Remote image blocked, fallback cover" }
                 C.Spectrum { samples: []; barCount: 7 }
             }
+            Text { text: "Interactive controls"; color: Runtime.Theme.text; font.family: Runtime.Theme.fontDisplay; font.pixelSize: 20 }
+            GalleryStates { width: parent.width - 40 }
             Text { text: "Motion examples"; color: Runtime.Theme.text; font.family: Runtime.Theme.fontDisplay; font.pixelSize: 20 }
             C.PillButton { text: root.showMotionSamples ? "Hide examples" : "Show examples"; onClicked: root.showMotionSamples = !root.showMotionSamples }
             Flow {

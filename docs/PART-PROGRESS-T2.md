@@ -2,7 +2,7 @@
 
 - [ ] Task 1: shell skeleton, IPC, lazy surfaces, launcher and opt-in autostart
 - [x] Task 2: service adapters and visibility-gated polling (implemented; UNTESTED-LIVE)
-- [ ] Task 3: pure QtQuick components and full-state gallery
+- [x] Task 3: pure QtQuick components and interactive state gallery (implemented; UNTESTED-LIVE)
 - [x] Task 4: validated theme runtime and hot swap (implemented; UNTESTED-LIVE)
 - [x] Task 5: motion helpers and reduced-motion fallbacks (live rendering UNTESTED-LIVE)
 - [x] Task 6: licensed fonts and icons (loader and fallback implemented; live rendering UNTESTED-LIVE; installer copying is Part 7)
@@ -146,3 +146,7 @@ implemented and verified as described in the report.
 
 - Expanded gallery state examples and added a reduced-motion-aware
   indeterminate progress indicator. No tests run; UNTESTED-LIVE.
+
+- Added an interactive gallery state matrix and local examples for task and
+  notification actions. Task 3 is marked implemented in code; actual visual and
+  accessibility behavior remains UNTESTED-LIVE, with no tests run.
