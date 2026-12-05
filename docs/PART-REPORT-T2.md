@@ -6,15 +6,16 @@ the default. Do not remove the guard based on this report.
 
 | Task | Status | Evidence and remaining work |
 | --- | --- | --- |
-| Shell core | Partial | `iarch/shell/shell.qml`, `services/ThemeBridge.qml`, `SurfaceIpc.qml`, `SurfaceHost.qml`, `StartupTheme.qml`. Six loaders use placeholder windows; guarded launcher and opt-in development setup/user-unit generator exist; production readiness and verified notification ownership remain missing. Reload and sound IPC are experimental. UNTESTED-LIVE. |
-| Services | Partial | `services/Clock.qml`, `Stats.qml`, `Network.qml`, `Battery.qml`, `GameMode.qml`, `Audio.qml`, `Media.qml`, `Brightness.qml`, `Compositor.qml`; tested Python parsers/stores in `iarch/lib/shell_data.py` and `shell_store.py`. Sound, keyboard and idle adapters have since been added; capture, recorder and explicit input adapters now exist; visible-consumer wiring remains missing. Adapters are UNTESTED-LIVE. |
-| Components and gallery | Partial | `components/`, `Gallery.qml`, `GalleryShell.qml`, `scripts/iarch-shell.sh gallery`; `tests/test_shell_components.py` and icon/font tests. All types are present but not all variants, accessibility/state behavior and installed gallery operation are verified. |
-| Theme runtime | Partial | `runtime/Theme.qml`, `ThemeRuntime.qml`, `projection.js`, `registry.js`, `iarch/cli/shell_projection.py`; invalid projections are rejected, but shape, easing, surface motion, variant and sound metadata are now projected; fade/wipe/none transition overlays are implemented but not live-verified. Colour interpolation, startup and IPC are UNTESTED-LIVE. |
-| Motion | Done (UNTESTED-LIVE) | Eleven pure helpers including `ChamferReveal.qml`, reduced-motion fallback, easing, documentation and lint/harness tests. Masking, pointer behavior and live rendering remain unverified. |
-| Fonts and icons | Done (UNTESTED-LIVE) | Four OFL font files under `assets/fonts`, local SVGs with ISC/MIT notices under `assets/icons/shell`, Theme FontLoaders with bundled/system fallback, generated notices and hash/license/path tests. Live loading and rendering are unverified; installer copying belongs to Part 7. |
-| Quality/performance | Partial | `runtime/quality.js`, battery/game-mode inputs, `iarch-shell perf`; CPU/RSS and an opt-in Qt animation-frame interval are sampled; actual idle budgets and GPU rendering have not been measured. |
-| Doctor/docs | Done (UNTESTED-LIVE) | `iarch-doctor shell` checks engine state, bus owner count, required helpers, font assets, selected pack and IPC. `docs/SHELL-SERVICES.md`, `docs/COMPONENTS.md`, `docs/SHELL-MOTION.md` and `docs/UNVERIFIED.md` document limitations and live checks. |
-| Tests and gates | Done (UNTESTED-LIVE) | Latest Python suite ran 2,552 tests, 12 skipped; 49 documents validated against 35 schemas. Repository workflow gates and changed QML lint passed. Offscreen QML tests skipped due to missing native libraries; compositor integration remains untested. Rerun gates after further changes. |
+| Shell core | Partial | `ShellCore.qml`, `SurfaceHost.qml`, `SurfaceIpc.qml`, `ThemeBridge.qml`, `StartupTheme.qml` implement six lazy surface hosts and IPC. Handoffs require an owner, transport, accepted theme and visible backing window. Production entry remains guarded; live startup and compositor presentation are unverified. |
+| Services | Partial | Native and helper-backed adapters, demand gating, persistent stores, capture, input, media and notification views are implemented in `iarch/shell/services/`. Real device behavior and all lifecycle paths remain UNTESTED-LIVE. |
+| Components and gallery | Partial | Pure `components/`, interactive gallery and preview, component shape tiers, keyboard navigation and motion examples exist. Complete state and accessibility coverage has not been verified. |
+| Theme runtime | Partial | Strict projection validation, previous-theme retention on invalid data, colour interpolation, shape, motion and surface registry updates are implemented. Live switching and transactional interaction remain UNTESTED-LIVE. |
+| Motion | Done (UNTESTED-LIVE) | Pure motion helpers in `components/motion/`, quality and reduced-motion policy, and `docs/SHELL-MOTION.md`. |
+| Fonts and icons | Done (UNTESTED-LIVE) | Licensed assets, FontLoaders, fallbacks and installer helper. |
+| Quality/performance | Partial | Quality, game and battery policies, capped Cava rates, opaque glass fallback, compositor layer rule and performance sampler exist. Actual GPU behavior and idle budget have not been measured. |
+| Doctor/docs | Done (UNTESTED-LIVE) | Read-only engine, notification, tools, fonts, pack, IPC and backing-window diagnostics; service and component documentation. |
+| Tests and gates | Historical only | Before the user's no-testing instruction, 2,568 Python tests ran with 15 skipped, and selected gates passed. Changes made afterward have not been tested or linted. |
+
 
 **UNTESTED-LIVE:** all new Quickshell adapters, session startup, surface geometry,
 notification ownership, theme switching/rollback, sound, game and battery

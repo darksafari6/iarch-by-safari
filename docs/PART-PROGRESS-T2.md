@@ -116,3 +116,6 @@ implemented and verified as described in the report.
 
 - Serialized timed-out local-store, input and night-light workers before
   refreshing their state. No tests run; UNTESTED-LIVE.
+
+- Updated the report's task summary to reflect the current implementation and
+  distinguish historical verification from subsequent untested changes.
