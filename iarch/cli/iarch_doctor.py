@@ -606,6 +606,11 @@ def shell_diagnostics(env, dynamic_running=False, run=None):
             ipc = {'status': 'unavailable', 'detail': 'IPC could not be reached'}
         elif not answer.ok or answer.stdout.strip().lower() != 'true':
             ipc = {'status': 'unavailable', 'detail': 'IPC did not report ready'}
+            diagnostic = engines.ipc_call(engines.IPC_TARGET_THEME, 'lastError', run=run)
+            if diagnostic is not None and not diagnostic.timed_out and diagnostic.ok:
+                detail = diagnostic.stdout.strip()
+                if detail:
+                    ipc['detail'] = detail[:500]
         else:
             ipc = {'status': 'reachable', 'detail': None}
             mapped = engines.ipc_call(engines.IPC_TARGET_THEME, 'sessionReady', run=run)
@@ -703,6 +708,8 @@ def cmd_shell(args: argparse.Namespace) -> int:
         if diagnostics['pack']['error']:
             print(f"    {diagnostics['pack']['error']}")
         print(f"  dynamic IPC: {diagnostics['ipc']['status']}")
+        if diagnostics['ipc']['detail']:
+            print(f"    {diagnostics['ipc']['detail']}")
         print(f"  dynamic window: {diagnostics['window']['status']}")
         for warning in diagnostics['warnings']:
             print(f"  warning: {warning}")

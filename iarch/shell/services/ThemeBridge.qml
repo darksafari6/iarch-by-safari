@@ -7,6 +7,7 @@ QtObject {
     id: root
     property string helper: ""
     property var runtime: null
+    property var startup: null
     property var surfaceHost: null
     property int sequence: 0
     property string token: ""
@@ -123,10 +124,12 @@ QtObject {
         // Reachability alone does not imply the selected pack has loaded.
         function ping(): bool { return root.runtime !== null && root.runtime.ready && root.helper !== "" }
         function current(): string { return root.runtime && root.runtime.ready ? root.runtime.activeId : "" }
-        function lastError(): string { return root.error }
+        function lastError(): string {
+            return root.error || (root.runtime && root.runtime.error) || (root.startup && root.startup.error) || ""
+        }
         // A backing window is not proof of a displayed compositor frame, but
-        // distinguishes theme acceptance from a shell with no open window.
-        function sessionReady(): bool { return root.runtime !== null && root.runtime.ready && root.helper !== "" && root.surfaceHost !== null && root.surfaceHost.anyMapped() }
+        // a mapped startup bar is stronger than theme acceptance alone.
+        function sessionReady(): bool { return root.runtime !== null && root.runtime.ready && root.helper !== "" && root.surfaceHost !== null && root.surfaceHost.mapped("bar") }
         // Returns whether a reload was queued; status remains observable by IPC.
         function reload(): bool { return root.reload() }
     }

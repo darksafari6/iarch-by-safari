@@ -700,3 +700,12 @@ keyboard focus, reduced motion and the two isolated reference projections. Task
 state coverage have not been verified. No tests or lint were run per user
 instruction. The guarded session startup, test/gate task and acceptance remain
 open.
+
+### Startup diagnostic refinement (UNTESTED-LIVE)
+
+The shell readiness response now requires the startup bar's backing window,
+not merely any open surface. Theme IPC exposes selected-theme startup errors to
+read-only doctor diagnostics, helping distinguish an unreachable shell from a
+reachable shell that could not load its theme. This is still not proof that the
+compositor presented a frame. No tests or lint were run per user instruction;
+the production guard and test/gate task remain open.

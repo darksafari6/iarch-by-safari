@@ -150,3 +150,6 @@ implemented and verified as described in the report.
 - Added an interactive gallery state matrix and local examples for task and
   notification actions. Task 3 is marked implemented in code; actual visual and
   accessibility behavior remains UNTESTED-LIVE, with no tests run.
+
+- Tightened the readiness probe to the startup bar and exposed startup theme
+  errors through doctor. No tests run; UNTESTED-LIVE and the guard remains.
