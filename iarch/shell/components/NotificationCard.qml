@@ -18,6 +18,7 @@ Surface {
     signal previousRequested()
     signal toggleRequested()
     signal nextRequested()
+    shapeComponent: "card"
     implicitWidth: 320
     implicitHeight: Math.max(110, contentRow.implicitHeight + 32)
     highlighted: urgent || variant === "urgent"

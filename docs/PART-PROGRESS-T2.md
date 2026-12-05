@@ -107,3 +107,6 @@ implemented and verified as described in the report.
 
 - Bounded sound requests and serialized cancelled workers. No tests run;
   playback remains UNTESTED-LIVE.
+
+- Connected per-component shape tiers to shared controls and surfaces while
+  retaining explicit round/pill variants. No tests run; UNTESTED-LIVE.

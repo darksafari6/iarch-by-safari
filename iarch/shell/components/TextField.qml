@@ -13,5 +13,5 @@ Controls.TextField {
     font.family: Runtime.Theme.fontUi
     leftPadding: 12
     rightPadding: 12
-    background: Rectangle { radius: Runtime.Theme.radiusSmall; color: Runtime.Theme.surface; border.width: root.activeFocus ? 2 : 1; border.color: root.activeFocus ? Runtime.Theme.accent : Runtime.Theme.outline }
+    background: Rectangle { radius: Math.min(height / 2, Runtime.Theme.componentRadius("input")); color: Runtime.Theme.surface; border.width: root.activeFocus ? 2 : 1; border.color: root.activeFocus ? Runtime.Theme.accent : Runtime.Theme.outline }
 }

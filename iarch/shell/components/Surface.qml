@@ -7,6 +7,7 @@ import "../runtime" as Runtime
 Item {
     id: root
     property string surfaceStyle: Runtime.Theme.tokens.surfaceStyle
+    property string shapeComponent: "panel"
     property bool highlighted: false
     property alias content: contentItem.data
     default property alias childrenData: contentItem.data
@@ -16,6 +17,7 @@ Item {
     // installs the matching rule. Reduced quality uses an opaque fallback.
     opacity: surfaceStyle === "glass" && Runtime.Theme.blurEnabled ? 0.9 : 1.0
     onSurfaceStyleChanged: canvas.requestPaint()
+    onShapeComponentChanged: canvas.requestPaint()
     onHighlightedChanged: canvas.requestPaint()
     Canvas {
         id: canvas
@@ -47,7 +49,7 @@ Item {
                 if (w <= 0 || h <= 0) return false
                 let x = inset, y = inset
                 let cut = Math.max(0, Math.min(Runtime.Theme.chamfer, w / 2, h / 2))
-                let radius = Math.max(0, Math.min(Runtime.Theme.radiusLarge, w / 2, h / 2))
+                let radius = Math.max(0, Math.min(Runtime.Theme.componentRadius(root.shapeComponent), w / 2, h / 2))
                 ctx.beginPath()
                 if (cut > 0) {
                     ctx.moveTo(x + cut, y); ctx.lineTo(x + w - cut, y); ctx.lineTo(x + w, y + cut)

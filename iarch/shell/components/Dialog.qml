@@ -8,5 +8,5 @@ Controls.Dialog {
     modal: true
     focus: true
     closePolicy: Controls.Popup.CloseOnEscape
-    background: Rectangle { radius: Runtime.Theme.radiusLarge; color: Runtime.Theme.surface; border.color: Runtime.Theme.outline; border.width: 1 }
+    background: Rectangle { radius: Math.min(width / 2, height / 2, Runtime.Theme.componentRadius("window")); color: Runtime.Theme.surface; border.color: Runtime.Theme.outline; border.width: 1 }
 }

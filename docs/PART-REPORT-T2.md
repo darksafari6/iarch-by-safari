@@ -590,3 +590,14 @@ until a timed-out child exits. A timeout emits one failure and is not retried;
 a missing exit event fails closed. No tests or lint were run per user
 instruction. Verify missing player, normal playback and a forced timeout in a
 disposable session. Part 2 remains incomplete and the session guard remains.
+
+### Per-component shape tokens (UNTESTED-LIVE)
+
+The theme singleton now resolves validated component radius tiers. Surfaces,
+cards, window panels, inputs, tooltips, dialogs, keyboard keys, chips and
+non-round icon/tile controls consume those tiers, clamped to their geometry.
+Explicitly round and pill controls remain round. Canvas surfaces repaint when
+the theme changes. This makes the shape mappings affect the runtime rather than
+only being exposed as metadata. No tests or lint were run per user instruction;
+compare shape changes while swapping valid themes in a disposable gallery and
+preview. Part 2 is not claimed complete and startup remains guarded.

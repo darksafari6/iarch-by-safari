@@ -42,6 +42,7 @@ PanelWindow {
     C.Surface {
         anchors.fill: parent
         surfaceStyle: Runtime.Theme.tokens.surfaceStyle
+        shapeComponent: root.bar ? "panel" : "window"
     }
     SurfaceEntrance {
         anchors.fill: parent

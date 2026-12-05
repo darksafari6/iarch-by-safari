@@ -66,6 +66,13 @@ QtObject {
     readonly property int radiusSmall: tokens.radius.small
     readonly property int radiusMedium: tokens.radius.medium
     readonly property int radiusLarge: tokens.radius.large
+    // Resolve the validated per-component shape tier. Consumers clamp the
+    // result to their own geometry, including the intentionally large pill tier.
+    function componentRadius(name) {
+        let tier = tokens.shape.components[name]
+        let value = tokens.shape.radius[tier]
+        return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : radiusSmall
+    }
     readonly property int spacingSmall: tokens.spacing.small
     readonly property int spacingMedium: tokens.spacing.medium
     readonly property int spacingLarge: tokens.spacing.large

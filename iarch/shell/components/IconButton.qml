@@ -2,6 +2,7 @@
 import QtQuick
 PillButton {
     property string iconText: ""
+    roundShape: false
     text: iconText
     implicitWidth: 40
     implicitHeight: 40

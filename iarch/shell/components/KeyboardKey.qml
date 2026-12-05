@@ -10,5 +10,5 @@ Button {
     implicitHeight: 48
     Accessible.name: text
     contentItem: Text { textFormat: Text.PlainText; text: root.text; color: Runtime.Theme.text; font.family: Runtime.Theme.fontUi; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
-    background: Rectangle { radius: Runtime.Theme.radiusSmall; color: root.down ? Runtime.Theme.outline : Runtime.Theme.surface; border.color: root.activeFocus ? Runtime.Theme.accent : Runtime.Theme.outline; border.width: root.activeFocus ? 2 : 1 }
+    background: Rectangle { radius: Math.min(height / 2, Runtime.Theme.componentRadius("osk-key")); color: root.down ? Runtime.Theme.outline : Runtime.Theme.surface; border.color: root.activeFocus ? Runtime.Theme.accent : Runtime.Theme.outline; border.width: root.activeFocus ? 2 : 1 }
 }
