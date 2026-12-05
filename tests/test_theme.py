@@ -4,10 +4,11 @@
 These tests never start a desktop and never touch a real home: the live config
 root is a temporary ``--config-home``, user state is a temporary
 ``IARCH_CONFIG_DIR``, and the reload commands are stubbed at ``shutil.which`` and
-``subprocess.run``. Rendering the GTK sheets needs Jinja2, so the tests that
-actually render are guarded the same way ``test_gtk_css`` guards them; the
-pure-logic tests (resolution, the contrast gate, the cursor and icon reports,
-argument errors) run everywhere.
+``subprocess.run``. Every test here runs on a host with no third-party packages:
+the GTK sheets are rendered by ``tools/template_subset.py`` when Jinja2 is absent,
+so nothing about applying a theme is skipped for want of a dependency. These tests
+used to carry ``@requires_jinja``, which meant the apply path that a fresh install
+actually takes was the one path the suite never exercised.
 """
 import contextlib
 import io
@@ -29,18 +30,11 @@ from iarch.cli import contrast_check  # noqa: E402
 from iarch.lib import configstore  # noqa: E402
 
 try:
-    import jinja2  # noqa: F401
-    HAVE_JINJA = True
-except ImportError:
-    HAVE_JINJA = False
-
-try:
     import jsonschema  # noqa: F401
     HAVE_JSONSCHEMA = True
 except ImportError:
     HAVE_JSONSCHEMA = False
 
-requires_jinja = unittest.skipUnless(HAVE_JINJA, "Jinja2 is not installed")
 requires_jsonschema = unittest.skipUnless(HAVE_JSONSCHEMA, "jsonschema is not installed")
 
 # The eleven surfaces one apply renders, relative to --config-home. The last two
@@ -235,7 +229,6 @@ class CurrentCommand(ThemeBase):
         self.assertNotIn("repository default", out)
 
 
-@requires_jinja
 class ReduceMotionReachesEverySurfaceItGoverns(unittest.TestCase):
     """One accessibility switch, two renderers, and no silent disagreement.
 
@@ -393,7 +386,6 @@ class ReduceMotionReachesEverySurfaceItGoverns(unittest.TestCase):
         self.assertIn("settings.json animation.reduce_motion", out)
 
 
-@requires_jinja
 class ApplyDryRun(ThemeBase):
     def test_dry_run_renders_but_writes_nothing(self):
         code, out, _err = self.run_cli(self.apply_argv("midnight-glass", "--dry-run"))
@@ -412,7 +404,6 @@ class ApplyDryRun(ThemeBase):
         self.assertIn("contrast gate refused", err)
 
 
-@requires_jinja
 class ApplyWrites(ThemeBase):
     def test_apply_writes_every_surface_under_the_live_config_home(self):
         code, out, _err = self.run_cli(self.apply_argv("midnight-glass", "--no-reload"))
@@ -472,7 +463,6 @@ class ApplyWrites(ThemeBase):
         self.assertEqual(before, after, "an idempotent re-apply must not churn backups")
 
 
-@requires_jinja
 class Reload(ThemeBase):
     def test_apply_runs_both_verified_reload_commands(self):
         with mock.patch("shutil.which", return_value="/usr/bin/found"), \
@@ -526,7 +516,6 @@ class Reload(ThemeBase):
         self.assertIn("failed: boom", err)
 
 
-@requires_jinja
 class Rollback(ThemeBase):
     def test_a_write_that_fails_part_way_puts_every_file_back(self):
         real = configstore.write_generated

@@ -743,19 +743,28 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         self.assertIn("match a fresh render", result.stdout)
 
-    def test_without_jinja_the_renderer_says_so_instead_of_raising(self):
+    def test_without_jinja_the_sheet_still_renders_identically(self):
+        """A host without Jinja2 can apply a theme: the stdlib subset covers it.
+
+        This used to assert a GtkError naming TP-16, which was true then and was
+        also the bug: on a fresh install `iarch-theme apply` exited 2 because no
+        installer installs Jinja2. The property is now the useful one -- the same
+        bytes either way -- and the equality is proven exhaustively in
+        tests/test_template_subset.py.
+        """
+        context = gtk.build_context(TOKENS, gtk.load_preset("midnight-glass"),
+                                    SURFACE, "frosted", "4")
+        with_jinja = gtk.render_sheet("4", context)
         real = sys.modules.pop("jinja2", None)
         sys.modules["jinja2"] = None  # an import of None raises ImportError
         try:
-            with self.assertRaises(gtk.GtkError) as caught:
-                gtk.render_sheet("4", gtk.build_context(
-                    TOKENS, gtk.load_preset("midnight-glass"), SURFACE, "frosted", "4"))
+            without_jinja = gtk.render_sheet("4", context)
         finally:
             del sys.modules["jinja2"]
             if real is not None:
                 sys.modules["jinja2"] = real
-        self.assertIn("Jinja2 is required", str(caught.exception))
-        self.assertIn("TP-16", str(caught.exception))
+        self.assertEqual(with_jinja, without_jinja)
+        self.assertGreater(len(with_jinja), 10000)
 
     def test_help_lists_every_flag(self):
         result = subprocess.run(

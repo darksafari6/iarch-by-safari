@@ -18,7 +18,8 @@
     "runtime-dependency": "Third-party software this configuration targets or launches; not redistributed here.",
     "asset": "Binary or artwork assets stored inside this repository.",
     "infrastructure": "Third-party network service, repository or registry used by the installer or the shell.",
-    "provenance": "Earlier publications of this same work, credited for history rather than reused as code."
+    "provenance": "Earlier publications of this same work, credited for history rather than reused as code.",
+    "optional-dependency": "Used when it is installed and not needed when it is not. The installer does not add it, and the build must be correct without it."
   },
   "components": [
     {
@@ -346,8 +347,8 @@
     {
       "id": "jinja2",
       "name": "Jinja2",
-      "kind": "runtime-dependency",
-      "purpose": "Template engine that renders iarch/lib/templates/gtk4.css.j2 and gtk3.css.j2 into the GTK 4 and GTK 3 glass overlays, both for the sheets committed in .config/ and whenever iarch-theme apply re-renders them on the user's machine.",
+      "kind": "optional-dependency",
+      "purpose": "Template engine that renders iarch/lib/templates/gtk4.css.j2 and gtk3.css.j2 when it is installed. It is optional: render_gtk_css.render_sheet() uses it when `import jinja2` succeeds and tools/template_subset.py, which is standard library only, when it does not, and tests/test_template_subset.py asserts the two produce identical bytes.",
       "upstream": "https://github.com/pallets/jinja",
       "version": "3.1.6",
       "license": "BSD-3-Clause",
@@ -356,14 +357,10 @@
       "used_by": [
         "iarch/cli/render_gtk_css.py",
         "iarch/lib/templates/gtk4.css.j2",
-        "iarch/lib/templates/gtk3.css.j2",
-        ".config/gtk-4.0/gtk.css",
-        ".config/gtk-3.0/gtk.css"
+        "iarch/lib/templates/gtk3.css.j2"
       ],
-      "notes": "Verified on PyPI: version 3.1.6, classifier 'License :: OSI Approved :: BSD License', requires MarkupSafe>=2.0. The distribution package names were not verified against a package index this sandbox can reach (docs/UNVERIFIED.md TP-16).",
-      "verify_ids": [
-        "TP-16"
-      ]
+      "notes": "Verified on PyPI: version 3.1.6, classifier 'License :: OSI Approved :: BSD License', requires MarkupSafe>=2.0. Optional as of 2026-12-05, which closes TP-16: no command in this repository needs it, so there is no package name left to verify.",
+      "verify_ids": []
     },
     {
       "id": "kitty",
@@ -384,8 +381,8 @@
     {
       "id": "markupsafe",
       "name": "MarkupSafe",
-      "kind": "runtime-dependency",
-      "purpose": "Required dependency of Jinja2; imported whenever a GTK sheet is rendered.",
+      "kind": "optional-dependency",
+      "purpose": "Required by Jinja2, and therefore present only on hosts that have Jinja2. Neither is a dependency of iArch.",
       "upstream": "https://github.com/pallets/markupsafe",
       "version": "",
       "license": "BSD-3-Clause",
@@ -394,10 +391,8 @@
       "used_by": [
         "iarch/cli/render_gtk_css.py"
       ],
-      "notes": "Credited because Jinja2 declares MarkupSafe>=2.0 as a hard requirement, so it is present wherever this project renders a sheet. The installed version was not pinned here.",
-      "verify_ids": [
-        "TP-16"
-      ]
+      "notes": "Credited because Jinja2 declares MarkupSafe>=2.0 as a hard requirement, so it is present wherever the optional Jinja2 path is taken. The installed version was not pinned here.",
+      "verify_ids": []
     },
     {
       "id": "nerd-fonts",

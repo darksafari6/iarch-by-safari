@@ -323,24 +323,20 @@
     {
       "id": "jinja2",
       "name": "Jinja2",
-      "kind": "runtime-dependency",
+      "kind": "optional-dependency",
       "license": "BSD-3-Clause",
       "unverified": false,
-      "purpose": "Template engine that renders iarch/lib/templates/gtk4.css.j2 and gtk3.css.j2 into the GTK 4 and GTK 3 glass overlays, both for the sheets committed in .config/ and whenever iarch-theme apply re-renders them on the user's machine.",
+      "purpose": "Template engine that renders iarch/lib/templates/gtk4.css.j2 and gtk3.css.j2 when it is installed. It is optional: render_gtk_css.render_sheet() uses it when `import jinja2` succeeds and tools/template_subset.py, which is standard library only, when it does not, and tests/test_template_subset.py asserts the two produce identical bytes.",
       "copyright": "Copyright 2007 Pallets",
       "version": "3.1.6",
       "upstream": "https://github.com/pallets/jinja",
       "used_by": [
         "iarch/cli/render_gtk_css.py",
         "iarch/lib/templates/gtk4.css.j2",
-        "iarch/lib/templates/gtk3.css.j2",
-        ".config/gtk-4.0/gtk.css",
-        ".config/gtk-3.0/gtk.css"
+        "iarch/lib/templates/gtk3.css.j2"
       ],
-      "notes": "Verified on PyPI: version 3.1.6, classifier 'License :: OSI Approved :: BSD License', requires MarkupSafe>=2.0. The distribution package names were not verified against a package index this sandbox can reach (docs/UNVERIFIED.md TP-16).",
-      "open_items": [
-        "TP-16"
-      ]
+      "notes": "Verified on PyPI: version 3.1.6, classifier 'License :: OSI Approved :: BSD License', requires MarkupSafe>=2.0. Optional as of 2026-12-05, which closes TP-16: no command in this repository needs it, so there is no package name left to verify.",
+      "open_items": []
     },
     {
       "id": "kitty",
@@ -359,19 +355,17 @@
     {
       "id": "markupsafe",
       "name": "MarkupSafe",
-      "kind": "runtime-dependency",
+      "kind": "optional-dependency",
       "license": "BSD-3-Clause",
       "unverified": false,
-      "purpose": "Required dependency of Jinja2; imported whenever a GTK sheet is rendered.",
+      "purpose": "Required by Jinja2, and therefore present only on hosts that have Jinja2. Neither is a dependency of iArch.",
       "copyright": "Copyright 2010 Pallets",
       "upstream": "https://github.com/pallets/markupsafe",
       "used_by": [
         "iarch/cli/render_gtk_css.py"
       ],
-      "notes": "Credited because Jinja2 declares MarkupSafe>=2.0 as a hard requirement, so it is present wherever this project renders a sheet. The installed version was not pinned here.",
-      "open_items": [
-        "TP-16"
-      ]
+      "notes": "Credited because Jinja2 declares MarkupSafe>=2.0 as a hard requirement, so it is present wherever the optional Jinja2 path is taken. The installed version was not pinned here.",
+      "open_items": []
     },
     {
       "id": "nerd-fonts",

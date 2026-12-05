@@ -26,6 +26,7 @@ Maintained by Safari · https://github.com/darksafari6/iarch-by-safari
 - **Vendored code stored in this repository** — Third-party source code stored inside this repository.
 - **Configuration and colors derived from third-party projects** — Configuration or color values in this repository derived from a third-party project.
 - **Third-party software this product configures or launches** — Third-party software this configuration targets or launches; not redistributed here.
+- **Third-party software used when installed and not needed when not** — Used when it is installed and not needed when it is not. The installer does not add it, and the build must be correct without it.
 - **Artwork and audio assets stored in this repository** — Binary or artwork assets stored inside this repository.
 - **Third-party services, repositories and registries** — Third-party network service, repository or registry used by the installer or the shell.
 - **Where this repository came from** — Earlier publications of this same work, credited for history rather than reused as code.
@@ -209,23 +210,6 @@ Terminal typeface requested by the kitty configuration.
 - **Notes:** Both files request "JetBrainsMono Nerd Font Mono", the Nerd Fonts patched build of this face. License read from the upstream repository's LICENSE file on 2026-11-10.
 - **Open verification items:** `TP-13` in `docs/UNVERIFIED.md`
 
-### Jinja2
-
-Template engine that renders iarch/lib/templates/gtk4.css.j2 and gtk3.css.j2 into the GTK 4 and GTK 3 glass overlays, both for the sheets committed in .config/ and whenever iarch-theme apply re-renders them on the user's machine.
-
-- **License:** BSD-3-Clause
-- **Copyright:** Copyright 2007 Pallets
-- **Version checked:** 3.1.6
-- **Upstream:** https://github.com/pallets/jinja
-- **Used by:**
-  - `iarch/cli/render_gtk_css.py`
-  - `iarch/lib/templates/gtk4.css.j2`
-  - `iarch/lib/templates/gtk3.css.j2`
-  - `.config/gtk-4.0/gtk.css`
-  - `.config/gtk-3.0/gtk.css`
-- **Notes:** Verified on PyPI: version 3.1.6, classifier 'License :: OSI Approved :: BSD License', requires MarkupSafe>=2.0. The distribution package names were not verified against a package index this sandbox can reach (docs/UNVERIFIED.md TP-16).
-- **Open verification items:** `TP-16` in `docs/UNVERIFIED.md`
-
 ### kitty
 
 GPU accelerated terminal emulator.
@@ -235,18 +219,6 @@ GPU accelerated terminal emulator.
 - **Upstream:** https://github.com/kovidgoyal/kitty
 - **Used by:**
   - `.config/kitty/`
-
-### MarkupSafe
-
-Required dependency of Jinja2; imported whenever a GTK sheet is rendered.
-
-- **License:** BSD-3-Clause
-- **Copyright:** Copyright 2010 Pallets
-- **Upstream:** https://github.com/pallets/markupsafe
-- **Used by:**
-  - `iarch/cli/render_gtk_css.py`
-- **Notes:** Credited because Jinja2 declares MarkupSafe>=2.0 as a hard requirement, so it is present wherever this project renders a sheet. The installed version was not pinned here.
-- **Open verification items:** `TP-16` in `docs/UNVERIFIED.md`
 
 ### Nerd Fonts
 
@@ -366,6 +338,33 @@ The PipeWire session manager, and the `wpctl` control CLI that the two XF86 volu
   - `fedora_install.sh`
 - **Notes:** Repository, version and licence were read out of Arch's package search JSON API on 2026-11-09 and recorded beside the entry in `install.sh`'s package array; the Fedora spelling was mirrored into `fedora_install.sh` by reading the array around it rather than by querying a Fedora package database. It replaced `pamixer`, which the volume keys used to exec and which no step of either installer ever installed, so on a machine this repository built those two keys were dead and the only report was a shell's "command not found" in a log nobody reads. Every flag below is wpctl(1) as WirePlumber 0.5.19 documents it; no PipeWire session exists in the development sandbox, so none of them was ever sent.
 - **Open verification items:** `TP-11`, `KB-07` in `docs/UNVERIFIED.md`
+
+## Third-party software used when installed and not needed when not
+
+### Jinja2
+
+Template engine that renders iarch/lib/templates/gtk4.css.j2 and gtk3.css.j2 when it is installed. It is optional: render_gtk_css.render_sheet() uses it when `import jinja2` succeeds and tools/template_subset.py, which is standard library only, when it does not, and tests/test_template_subset.py asserts the two produce identical bytes.
+
+- **License:** BSD-3-Clause
+- **Copyright:** Copyright 2007 Pallets
+- **Version checked:** 3.1.6
+- **Upstream:** https://github.com/pallets/jinja
+- **Used by:**
+  - `iarch/cli/render_gtk_css.py`
+  - `iarch/lib/templates/gtk4.css.j2`
+  - `iarch/lib/templates/gtk3.css.j2`
+- **Notes:** Verified on PyPI: version 3.1.6, classifier 'License :: OSI Approved :: BSD License', requires MarkupSafe>=2.0. Optional as of 2026-12-05, which closes TP-16: no command in this repository needs it, so there is no package name left to verify.
+
+### MarkupSafe
+
+Required by Jinja2, and therefore present only on hosts that have Jinja2. Neither is a dependency of iArch.
+
+- **License:** BSD-3-Clause
+- **Copyright:** Copyright 2010 Pallets
+- **Upstream:** https://github.com/pallets/markupsafe
+- **Used by:**
+  - `iarch/cli/render_gtk_css.py`
+- **Notes:** Credited because Jinja2 declares MarkupSafe>=2.0 as a hard requirement, so it is present wherever the optional Jinja2 path is taken. The installed version was not pinned here.
 
 ## Artwork and audio assets stored in this repository
 

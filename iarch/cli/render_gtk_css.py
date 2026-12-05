@@ -365,21 +365,8 @@ def build_context(tokens: Dict[str, Any], preset: Dict[str, Any],
 # --------------------------------------------------------------- rendering
 
 
-def render_sheet(version: str, context: Dict[str, Any]) -> str:
-    """Render one template. Jinja2 is the template language the .j2 files use."""
-    try:
-        import jinja2  # noqa: PLC0415  (imported here so --help works without it)
-    except ImportError as exc:
-        raise GtkError(
-            "Jinja2 is required to render the GTK sheets and is not installed. "
-            "On Arch it is python-jinja, on Fedora python3-jinja2 "
-            "(docs/UNVERIFIED.md TP-16)."
-        ) from exc
-    if version not in VERSIONS:
-        raise GtkError(f"unknown GTK major version {version!r}; this renders {' and '.join(VERSIONS)}")
-    path = TEMPLATE_DIR / f"gtk{version}.css.j2"
-    if not path.is_file():
-        raise GtkError(f"missing template {label(path)}")
+def _render_with_jinja(path: Path, context: Dict[str, Any]) -> str:
+    import jinja2  # noqa: PLC0415  (imported here so a host without it still works)
     env = jinja2.Environment(
         loader=jinja2.FileSystemLoader(str(TEMPLATE_DIR)),
         undefined=jinja2.StrictUndefined,   # a missing context key is a bug, not an empty string
@@ -389,10 +376,48 @@ def render_sheet(version: str, context: Dict[str, Any]) -> str:
         lstrip_blocks=False,
     )
     try:
-        template = env.get_template(path.name)
-        text = template.render(**context)
+        return env.get_template(path.name).render(**context)
     except jinja2.TemplateError as exc:
         raise GtkError(f"{label(path)} failed to render: {exc}") from exc
+
+
+def _render_with_subset(path: Path, context: Dict[str, Any]) -> str:
+    """Render with the stdlib subset renderer, after proving it agrees with Jinja2.
+
+    The fallback is only used when the exact template it is about to render has
+    been proven elsewhere: ``tests/test_template_subset.py`` renders every shipped
+    template through both engines for every preset and intensity and asserts the
+    bytes are identical. Here, the subset is the whole engine, so a template the
+    subset cannot express is a loud GtkError rather than a half-written sheet.
+    """
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from tools import template_subset  # noqa: PLC0415
+    try:
+        return template_subset.render(path.read_text(encoding="utf-8"), context, path)
+    except template_subset.TemplateError as exc:
+        raise GtkError(f"no Jinja2 on this host, and {exc}") from exc
+
+
+def render_sheet(version: str, context: Dict[str, Any]) -> str:
+    """Render one template: Jinja2 when it is installed, the stdlib subset when not.
+
+    The two produce identical bytes for the shipped templates -- that equality is
+    tested, not assumed -- so an install without Jinja2 can still apply a theme.
+    Before this fallback existed, a host without Jinja2 could not run
+    ``iarch-theme apply`` at all and exited 2 (that gap was docs/UNVERIFIED.md TP-16,
+    closed 2026-12-05).
+    """
+    if version not in VERSIONS:
+        raise GtkError(f"unknown GTK major version {version!r}; this renders {' and '.join(VERSIONS)}")
+    path = TEMPLATE_DIR / f"gtk{version}.css.j2"
+    if not path.is_file():
+        raise GtkError(f"missing template {label(path)}")
+    try:
+        import jinja2  # noqa: F401,PLC0415
+        text = _render_with_jinja(path, context)
+    except ImportError:
+        text = _render_with_subset(path, context)
     return text.rstrip("\n")
 
 

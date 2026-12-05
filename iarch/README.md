@@ -39,7 +39,7 @@ Everything this project authors lives under this directory, named with the
 | `lib/processes.py` | The process table, spawning detached, and a guarded terminate | shipped, tested |
 | `lib/compositor.py` | `hyprctl reload`, `configerrors`, and the comparison that counts only new errors | shipped, tested |
 | `lib/dbus_probe.py` | Who owns a session-bus name, and which pid is behind it | shipped, tested |
-| `lib/templates/` | Jinja2 templates the renderers fill from the tokens | shipped, tested |
+| `lib/templates/` | Jinja2 templates the renderers fill from the tokens (rendered by Jinja2 when present, by `tools/template_subset.py` when not) | shipped, tested |
 | `cli/` | `iarch-keybinds`, and the rest of `iarch-doctor` | Part 5 |
 | `shell/` | The dynamic engine's QML: entry point, runtime, services, components, surfaces | themes T1 skeleton; filled at M1 |
 | `settings-app/` | GTK4 + libadwaita settings application | Part 4 |

@@ -106,9 +106,13 @@ python3 iarch/cli/render_gtk_css.py --write-repo-default    # refresh .config/
 python3 iarch/cli/render_gtk_css.py --check --repo          # CI's freshness check
 ```
 
-Requires Jinja2 (`python-jinja` on Arch, `python3-jinja2` on Fedora; the package
-names are unverified — `docs/UNVERIFIED.md` TP-16). Without it the renderer
-exits 2 and says so, rather than failing with a traceback.
+Jinja2 is optional. When it is installed the templates are rendered by Jinja2;
+when it is not, `tools/template_subset.py` renders them with the standard library
+and produces the same bytes — `tests/test_template_subset.py` proves that for every
+preset, intensity and reduce-motion setting instead of asserting it. So a fresh
+install can apply a theme with no Python packages added at all. The subset is
+narrow on purpose: a template that uses a filter, a `for` loop, an `else` or an
+`include` is refused with the file and line, never half-rendered.
 
 Every property, radius, opacity, duration and easing in a sheet comes from
 `data/design/tokens.json` or a preset. The only numbers the renderer holds
