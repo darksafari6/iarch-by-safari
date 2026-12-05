@@ -60,3 +60,7 @@ implemented and verified as described in the report.
 
 - Preview overview now shows compositor windows and validates workspace requests;
   themed panel backing is wired. These features remain UNTESTED-LIVE.
+
+- Handoff now checks explicit IPC readiness and validates standalone startup's
+  selected pack before stopping Classic; fake fault-injection coverage passes.
+  Live window readiness remains unverified and the production guard is retained.

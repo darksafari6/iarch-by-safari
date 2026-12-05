@@ -16,8 +16,10 @@ class FakeSession:
         self.now = 0.0
         self.no_claim = False
         self.foreign_after_stop = False
+        self.ready_result = True
 
     def get(self): return self.owner
+    def ready(self, name): return self.ready_result or name == 'classic'
     def pids(self, name): return list(self.running[name])
     def stop(self, name):
         self.running[name] = []
@@ -66,6 +68,34 @@ class HandoffTests(unittest.TestCase):
         self.assertEqual([], self.fake.pids('classic'))
         self.assertEqual(22, self.fake.owner.pid)
         self.assertEqual('dynamic', engine_state.selected_id(self.env))
+
+    def test_notification_owner_without_ipc_rolls_back(self):
+        self.fake.ready_result = False
+        with self.assertRaisesRegex(handoff.HandoffError, 'readiness timed out') as caught:
+            handoff.handoff('classic', 'dynamic', **self.args())
+        self.assertEqual('FAILED_SAFE', caught.exception.state['phase'])
+        self.assertEqual([11], self.fake.pids('classic'))
+        self.assertEqual([], self.fake.pids('dynamic'))
+        self.assertEqual(11, self.fake.owner.pid)
+
+    def test_foreign_owner_during_ipc_is_not_terminated(self):
+        def hijack(name):
+            self.fake.owner = handoff.Owner(True, 99, ':1.99')
+            return True
+        self.fake.ready = hijack
+        with self.assertRaisesRegex(handoff.HandoffError, 'ownership changed') as caught:
+            handoff.handoff('classic', 'dynamic', **self.args())
+        self.assertEqual('ROLLING_BACK', caught.exception.state['phase'])
+        self.assertEqual(99, self.fake.owner.pid)
+
+    def test_real_ipc_readiness_requires_explicit_true(self):
+        from iarch.lib.runner import Answer
+        control = handoff.ProcessControl()
+        for reply, expected in [(None, False), (Answer((), 1, 'true'), False),
+                                (Answer((), 0, 'false'), False), (Answer((), 0, 'true'), True)]:
+            with self.subTest(reply=reply), mock.patch.object(theme_engine, 'ipc_call', return_value=reply):
+                self.assertEqual(expected, control.ready('dynamic'))
+        self.assertTrue(control.ready('classic'))
 
     def test_journal_directory_sync_failure_before_handoff_stops_nothing(self):
         with mock.patch.object(configstore, 'sync_directory', side_effect=OSError('sync failed')):

@@ -140,8 +140,13 @@ class FakeSession:
             self.running["quickshell"] = []
             return Answer(args, 0, "killed\n", "")
         if verb == "ipc":
+            # Transport and theme acceptance are separate operations.
+            if args[-1] == 'hello':
+                return Answer(args, 0, "true\n", "")
             if not self.ipc_ok:
                 return Answer(args, 1, "", "no such target")
+            if args[-1] == 'ping':
+                return Answer(args, 0, "true\n", "")
             return Answer(args, 0, "ok\n", "")
         return Answer(args, 0, "", "")
 

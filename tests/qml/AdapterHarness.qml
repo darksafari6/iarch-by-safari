@@ -45,7 +45,7 @@ Item {
         HyprlandStub.Hyprland.workspaces = ({values: []})
         if (compositor.activateWorkspace(3) || root.workspaceActivations !== 1) return "stale workspace accepted"
         compositor.active = false
-        if (bridge.ipc.ping()) return "unloaded theme reported ready"
+        if (!bridge.ipc.hello() || bridge.ipc.ping()) return "transport and unloaded theme readiness confused"
         let first = bridge.prepare(bundle.theme.id, false)
         if (!first.startsWith("pending:")) return "prepare rejected"
         let token = first.slice(8)

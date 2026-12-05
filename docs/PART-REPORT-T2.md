@@ -418,3 +418,26 @@ and overview, inspect window titles and workspace changes, attempt activation
 of an existing workspace, and check shape, transparency, borders, and input
 routing on every edge. The session guard remains in place; this work does not
 complete the production Dynamic session or Part 2 acceptance.
+
+### Startup handoff readiness
+
+A standalone switch now validates the selected Dynamic pack before stopping the
+old shell. After the notification name is claimed, the handoff also requires
+an explicit IPC readiness response and rechecks the owner around that response.
+Standalone starts require a validated theme; coordinated theme applications use
+a separate transport-ready handshake because the new selection is not published
+until the subsequent validated theme commit. Readiness failure triggers the
+existing journalled rollback, and an unrelated bus owner is never terminated.
+The transport probe does not prove that a compositor displayed a panel.
+
+Verification: 102 focused tests passed, including injected IPC timeout and
+foreign-owner races. Full Python discovery passed: 2,568 tests, 15 skipped.
+Changed QML passed qmllint with test stubs, QML colour lint passed, and the six
+shell test suites passed. An initial full run exposed eight older CLI fixtures
+without a selected pack; they now use a real validated fixture and the rerun
+passed. **UNTESTED-LIVE:** test successful and failed Classic-to-Dynamic
+handoffs with a selected/imported pack in a disposable session, verify the
+notification owner, IPC and visible bar, and test rollback after a forced IPC
+failure. The production readiness guard is retained: these observations cannot
+prove actual window creation, and the remaining Part 2 implementation gaps in
+the checklist are not resolved by IPC readiness alone.

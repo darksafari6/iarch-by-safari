@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import unittest
@@ -69,6 +70,20 @@ class TheStatusCommand(unittest.TestCase):
             self.assertFalse(engines.switch_record_path(env).exists())
 
 
+def install_ready_shell(env):
+    """Provide a real validated selection for standalone start tests."""
+    from iarch.cli import theme_records
+    session_fake.install_shell(env)
+    pack = Path(env['IARCH_CONFIG_DIR']) / 'themes/example-pack'
+    shutil.copytree(ROOT / 'data/themes/dynamic-reference', pack)
+    for path in pack.rglob('*.json'):
+        data = json.loads(path.read_text())
+        data['id'] = 'example-pack'
+        path.write_text(json.dumps(data))
+    theme_records.write_selection({'schema_version': 1, 'id': 'example-pack',
+                                   'engine': 'dynamic', 'overrides': {}}, env)
+
+
 def auto_owner_session(**kwargs):
     kwargs['auto_owner'] = True
     return session_fake.session(**kwargs)
@@ -78,7 +93,7 @@ class TheSwitchCommand(unittest.TestCase):
     def test_a_switch_that_works_exits_zero_and_reports_its_steps(self):
         with session_fake.environment() as env, \
                 auto_owner_session(running={"noctalia": [111]}) as fake:
-            session_fake.install_shell(env)
+            install_ready_shell(env)
             code, out, _err = call(["to", "dynamic"], env)
             self.assertEqual(0, code)
             for needle in ("STOPPING_OLD", "WAITING_RELEASE", "STARTING_NEW", "WAITING_CLAIM", "VERIFIED", "switched"):
@@ -89,7 +104,7 @@ class TheSwitchCommand(unittest.TestCase):
         with session_fake.environment() as env, \
                 auto_owner_session(running={"noctalia": [111]},
                                      spawn_policy={"quickshell": session_fake.INVISIBLE}):
-            session_fake.install_shell(env)
+            install_ready_shell(env)
             code, _out, err = call(["to", "dynamic"], env)
             self.assertEqual(1, code)
             self.assertIn("notification ownership timed out", err)
@@ -100,7 +115,7 @@ class TheSwitchCommand(unittest.TestCase):
         with session_fake.environment() as env, \
                 auto_owner_session(running={"noctalia": [111]},
                                      spawn_policy={"quickshell": session_fake.INVISIBLE}):
-            session_fake.install_shell(env)
+            install_ready_shell(env)
             code, out, _err = call(["to", "dynamic", "--json", "--budget", "1"], env)
             self.assertEqual(1, code)
             payload = json.loads(out)
@@ -114,7 +129,7 @@ class TheSwitchCommand(unittest.TestCase):
 
     def test_already_running_engine_is_verified_before_record_is_corrected(self):
         with session_fake.environment() as env, auto_owner_session(running={'quickshell': [222]}) as fake:
-            session_fake.install_shell(env)
+            install_ready_shell(env)
             code, out, err = call(['to', 'dynamic', '--json'], env)
             self.assertEqual(0, code, err)
             self.assertEqual('already', json.loads(out)['verdict'])
@@ -123,7 +138,7 @@ class TheSwitchCommand(unittest.TestCase):
 
     def test_already_running_engine_without_owner_does_not_update_record(self):
         with session_fake.environment() as env, session_fake.session(running={'quickshell': [222]}) as fake:
-            session_fake.install_shell(env)
+            install_ready_shell(env)
             code, _out, err = call(['to', 'dynamic'], env)
             self.assertEqual(1, code)
             self.assertIn('owns notifications', err)
@@ -132,7 +147,7 @@ class TheSwitchCommand(unittest.TestCase):
 
     def test_a_switch_without_a_notification_owner_never_stops_the_old_shell(self):
         with session_fake.environment() as env, session_fake.session(running={'noctalia': [111]}) as fake:
-            session_fake.install_shell(env)
+            install_ready_shell(env)
             code, _out, err = call(['to', 'dynamic'], env)
             self.assertEqual(1, code)
             self.assertIn('owning notifications', err)
@@ -142,7 +157,7 @@ class TheSwitchCommand(unittest.TestCase):
     def test_a_dry_run_says_it_changed_nothing(self):
         with session_fake.environment() as env, \
                 auto_owner_session(running={"noctalia": [111]}) as fake:
-            session_fake.install_shell(env)
+            install_ready_shell(env)
             code, out, _err = call(["to", "dynamic", "--dry-run"], env)
             self.assertEqual(0, code)
             self.assertIn("nothing was stopped, started or written", out)
@@ -172,7 +187,7 @@ class TheSwitchCommand(unittest.TestCase):
     def test_a_budget_longer_than_the_contract_warns_rather_than_failing(self):
         with session_fake.environment() as env, \
                 auto_owner_session(running={"noctalia": [111]}) as fake:
-            session_fake.install_shell(env)
+            install_ready_shell(env)
             code, _out, err = call(["to", "dynamic", "--budget", "60"], env)
             self.assertEqual(0, code)
             self.assertIn("longer than the 10s", err)
@@ -184,7 +199,7 @@ class TheRollbackCommand(unittest.TestCase):
     def test_it_restores_the_previous_engine_and_exits_zero(self):
         with session_fake.environment() as env, \
                 auto_owner_session(running={"noctalia": [111]}) as fake:
-            session_fake.install_shell(env)
+            install_ready_shell(env)
             self.assertEqual(0, call(["to", "dynamic"], env)[0])
             code, out, _err = call(["rollback"], env)
             self.assertEqual(0, code)

@@ -203,7 +203,7 @@ def _switch_locked(target_id: str, env: Optional[Mapping[str, str]] = None, *,
 
 
 def verified_switch(target_id, env=None, *, run=None, spawn=None, clock=None, sleep=None,
-                    budget=BUDGET_SECONDS, dry_run=False):
+                    budget=BUDGET_SECONDS, dry_run=False, coordinated=False):
     """Switch via journalled notification handoff; refuse without proof of ownership."""
     from iarch.cli import shell_handoff
     clock, sleep = clock or time.monotonic, sleep or time.sleep
@@ -216,6 +216,16 @@ def verified_switch(target_id, env=None, *, run=None, spawn=None, clock=None, sl
         report = _switch_locked(target_id, env, run=run, spawn=spawn, clock=clock,
                                 sleep=sleep, budget=budget, dry_run=True)
         report['dry_run'] = False
+        # Standalone starts must have a selected, valid Dynamic pack before
+        # stopping the working shell. Coordinated apply publishes its selection
+        # only after its separate theme IPC acknowledgement succeeds.
+        if target_id == engines.ENGINE_DYNAMIC and not coordinated:
+            from iarch.cli import shell_projection
+            try:
+                shell_projection.build(env=env)
+            except (ValueError, OSError, ImportError) as exc:
+                report['verdict'] = 'refused'
+                raise RefusedError(f'no valid selected Dynamic theme: {exc}; nothing was stopped', report) from exc
         if report['verdict'] == 'already':
             before = report['before']
             pids = before['engines'][target_id]['pids']
@@ -223,6 +233,10 @@ def verified_switch(target_id, env=None, *, run=None, spawn=None, clock=None, sl
             if (len(pids) != 1 or not owner.get('searched') or not owner.get('unique_name')
                     or owner.get('pid') not in pids):
                 raise RefusedError('cannot verify the running engine owns notifications', report)
+            if target_id == engines.ENGINE_DYNAMIC and not coordinated:
+                control = shell_handoff.ProcessControl(run=run, env=env)
+                if not control.ready(target_id):
+                    raise RefusedError('running Dynamic shell has no ready theme', report)
             if before['record']['engine'] != target_id:
                 engine_state.write_engine_record(target_id, before['record']['engine'], env=env)
                 report['steps'].append({'step': 'record', 'engine': target_id,
@@ -231,7 +245,8 @@ def verified_switch(target_id, env=None, *, run=None, spawn=None, clock=None, sl
         alive = engine_state.running_ids(report['before'])
         if len(alive) != 1:
             raise RefusedError('cannot hand off without exactly one running engine', report)
-        control = shell_handoff.ProcessControl(run=run, spawn=spawn, clock=clock, sleep=sleep, env=env)
+        control = shell_handoff.ProcessControl(run=run, spawn=spawn, clock=clock, sleep=sleep, env=env,
+                                               require_theme=not coordinated)
         probe = shell_handoff.NameOwnerProbe(run=run)
         try:
             state = shell_handoff.handoff(alive[0], target_id, env=env, probe=probe,

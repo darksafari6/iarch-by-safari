@@ -274,3 +274,9 @@ The object properties and workspace `activate()` were checked against pinned
 Quickshell source at commit `9b0f339b19057f4731bf3b48293307d7ef241671`,
 `src/wayland/hyprland/ipc/{qml,workspace,hyprland_toplevel}.hpp`; actual events,
 model updates, rendering, and activation are **UNTESTED-LIVE**.
+
+`iarch.theme.hello` confirms only that the bridge and helper are configured;
+`ping` additionally requires a validated loaded theme. The guarded switch uses
+the latter for standalone starts and the former during coordinated theme apply,
+whose transaction separately requires theme acknowledgement. Neither response
+proves a window is actually visible. Both are **UNTESTED-LIVE**.

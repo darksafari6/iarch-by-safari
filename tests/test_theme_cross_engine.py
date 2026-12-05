@@ -28,6 +28,9 @@ class CrossEngineApplyTests(unittest.TestCase):
     def test_programmatic_switch_and_rollback_use_verified_handoffs(self):
         with session_fake.environment() as env, session_fake.session(running={'noctalia': [111]}, auto_owner=True) as fake, session_fake.virtual_time():
             session_fake.install_shell(env)
+            pack_at(Path(env['IARCH_CONFIG_DIR']) / 'themes')
+            theme_records.write_selection({'schema_version': 1, 'id': 'example-pack',
+                                           'engine': 'dynamic', 'overrides': {}}, env)
             args = dict(env=env, run=fake.run, spawn=fake.spawn, clock=fake.clock, sleep=fake.sleep)
             shell_switch.switch('dynamic', **args)
             self.assertEqual('VERIFIED', engine_state.switch_record(env)['phase'])
@@ -36,6 +39,28 @@ class CrossEngineApplyTests(unittest.TestCase):
             self.assertEqual('VERIFIED', engine_state.switch_record(env)['phase'])
             self.assertEqual(1, len(fake.pids('noctalia')))
             self.assertEqual([], fake.pids('quickshell'))
+
+    def test_standalone_start_refuses_missing_selected_pack_before_stopping(self):
+        with session_fake.environment() as env, session_fake.session(running={'noctalia': [111]}, auto_owner=True) as fake:
+            session_fake.install_shell(env)
+            with self.assertRaisesRegex(shell_switch.RefusedError, 'no valid selected Dynamic theme'):
+                shell_switch.switch('dynamic', env=env, run=fake.run, spawn=fake.spawn,
+                                    clock=fake.clock, sleep=fake.sleep)
+            self.assertEqual([111], fake.pids('noctalia'))
+            self.assertEqual([], fake.pids('quickshell'))
+
+    def test_standalone_unready_theme_restores_classic(self):
+        with session_fake.environment() as env, session_fake.session(running={'noctalia': [111]}, auto_owner=True, ipc_ok=False) as fake:
+            session_fake.install_shell(env)
+            pack_at(Path(env['IARCH_CONFIG_DIR']) / 'themes')
+            theme_records.write_selection({'schema_version': 1, 'id': 'example-pack',
+                                           'engine': 'dynamic', 'overrides': {}}, env)
+            with self.assertRaisesRegex(shell_switch.RefusedError, 'readiness timed out'):
+                shell_switch.switch('dynamic', env=env, run=fake.run, spawn=fake.spawn,
+                                    clock=fake.clock, sleep=fake.sleep, budget=0.5)
+            self.assertEqual(1, len(fake.pids('noctalia')))
+            self.assertEqual([], fake.pids('quickshell'))
+            self.assertEqual('FAILED_SAFE', engine_state.switch_record(env)['phase'])
 
     def test_classic_to_dynamic_handoff_commits_after_single_owner(self):
         with session_fake.environment() as env, session_fake.session(running={'noctalia': [111]}, auto_owner=True) as fake, session_fake.virtual_time():

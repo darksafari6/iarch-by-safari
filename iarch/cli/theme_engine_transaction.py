@@ -44,7 +44,8 @@ class EngineHandoff:
 
     def _switch(self, target):
         return shell_switch.verified_switch(target, env=self.env, run=self.run,
-                                            spawn=self.spawn, clock=self.clock, sleep=self.sleep)
+                                            spawn=self.spawn, clock=self.clock, sleep=self.sleep,
+                                            coordinated=True)
 
     def _check_record(self, payload):
         if 'record' not in payload:
