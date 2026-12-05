@@ -662,3 +662,12 @@ their original permissions before reset; the UI displays the backup location.
 No tests or lint were run per user instruction. Exercise recovery with disposable
 corrupt files and check timer persistence and user confirmation in a live session.
 The production guard and open Part 2 tasks remain.
+
+### Network connection state (UNTESTED-LIVE)
+
+The demand-gated network helper now returns a bounded general connection state
+separately from the Wi-Fi list, so an Ethernet connection is not presented as
+necessarily disconnected. The adapter validates and clears stale state on read
+failure; old helper responses remain compatible. No tests or lint were run per
+user instruction. Check Wi-Fi, wired, disconnected and missing-tool states in
+a disposable session. The open checklist and startup guard remain unchanged.

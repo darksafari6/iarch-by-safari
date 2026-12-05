@@ -34,7 +34,7 @@ Item {
     readonly property var compositor: services.compositor || null
     readonly property string clockLabel: clock && clock.available ? clock.timeText : "Clock unavailable"
     readonly property string batteryLabel: battery && battery.available ? "Battery " + Math.round(battery.percentage * 100) + "%" : "Battery unavailable"
-    readonly property string networkLabel: network && network.available ? (network.ssid || "No Wi-Fi connection") : "Network unavailable"
+    readonly property string networkLabel: network && network.stateAvailable ? ("Network " + network.state + (network.ssid ? " — " + network.ssid : "")) : network && network.available ? (network.ssid || "No Wi-Fi connection") : "Network unavailable"
     readonly property string audioLabel: audio && audio.available ? (audio.muted ? "Audio muted" : "Volume " + Math.round(audio.volume * 100) + "%") : "Audio unavailable"
     readonly property string mediaLabel: media && media.available ? (media.title || "Untitled track") : "No media player"
     readonly property string cpuLabel: stats && stats.available && stats.cpuPercent >= 0 ? "CPU " + Math.round(stats.cpuPercent) + "%" : "CPU unavailable"

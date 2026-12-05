@@ -315,3 +315,8 @@ effective quality allows blur, and otherwise paints opaque. Changing quality
 cannot change an already connected layer-shell namespace; an opaque fallback is
 not proof that the compositor skips the underlying blur work. Hyprland layer
 rule behavior, appearance and GPU cost remain **UNTESTED-LIVE**.
+
+The network helper also asks NetworkManager for its general connection state,
+separately from the Wi-Fi list and local throughput counters. A missing Wi-Fi
+interface need not hide a successfully read general state. Both commands are
+bounded and run only while a consumer is visible. UNTESTED-LIVE.

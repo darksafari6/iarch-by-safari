@@ -133,3 +133,6 @@ implemented and verified as described in the report.
 - Added bounded custom timer input and explicit confirmed recovery controls for
   the three local stores. No tests run; UNTESTED-LIVE. Task 9 is now explicitly
   open because historical checks predate subsequent changes.
+
+- Added bounded NetworkManager connection-state reporting separately from Wi-Fi
+  and throughput data. No tests run; UNTESTED-LIVE.
