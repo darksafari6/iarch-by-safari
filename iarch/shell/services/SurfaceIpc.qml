@@ -21,6 +21,7 @@ QtObject {
         function open(name: string): bool { return root.registry ? root.registry.change(name, "open") : false }
         function close(name: string): bool { return root.registry ? root.registry.change(name, "close") : false }
         function status(name: string): string { return root.status(name) }
+        function lastError(): string { return root.registry ? root.registry.error : "Surface registry unavailable" }
         function mapped(name: string): bool { return root.host ? root.host.mapped(name) : false }
     }
 }

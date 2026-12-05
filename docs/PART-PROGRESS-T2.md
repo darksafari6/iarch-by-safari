@@ -123,3 +123,6 @@ implemented and verified as described in the report.
 - Corrected lazy-loader cancellation so hiding during incubation explicitly
   cancels loading before deactivation. Source-reviewed; no tests run and
   compositor behavior remains UNTESTED-LIVE.
+
+- Added explicit theme/surface IPC error reporting while retaining the prior
+  accepted theme on failure. No tests run; UNTESTED-LIVE.

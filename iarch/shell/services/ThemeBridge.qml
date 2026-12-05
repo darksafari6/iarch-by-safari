@@ -12,6 +12,7 @@ QtObject {
     property string token: ""
     property string requestedId: ""
     property string state: "idle"
+    property string error: ""
     property var candidate: null
     property bool immediate: false
     property bool commitWhenReady: false
@@ -26,6 +27,7 @@ QtObject {
         token = String(sequence)
         requestedId = themeId
         candidate = null
+        error = ""
         state = "pending"
         immediate = noTransition
         commitWhenReady = false
@@ -50,7 +52,9 @@ QtObject {
         let bundle = candidate
         candidate = null
         state = "consumed"
-        return runtime.acceptBundle(bundle, immediate)
+        let accepted = runtime.acceptBundle(bundle, immediate)
+        error = accepted ? "" : (runtime.error || "Theme commit failed")
+        return accepted
     }
     property Timer timeout: Timer {
         id: requestTimeout
@@ -58,6 +62,7 @@ QtObject {
         onTriggered: {
             if (root.state !== "pending") return
             root.state = "failed"
+            root.error = "Theme validation timed out; the previous theme was retained"
             root.commitWhenReady = false
             root.draining = true
             worker.running = false
@@ -75,6 +80,7 @@ QtObject {
                 Qt.callLater(function() {
                     if (!worker.running && root.state === "pending" && root.token === requestToken) {
                         requestTimeout.stop(); root.state = "failed"; root.commitWhenReady = false
+                        root.error = "Theme validation helper unavailable; the previous theme was retained"
                     }
                 })
             }
@@ -85,6 +91,7 @@ QtObject {
             requestTimeout.stop()
             if (exitCode !== 0 || exitStatus !== 0) {
                 root.state = "failed"
+                root.error = errorOutput.text.slice(0, 500) || "Theme validation failed; the previous theme was retained"
                 return
             }
             try {
@@ -92,6 +99,7 @@ QtObject {
                 let bundle = JSON.parse(output.text)
                 if (!root.runtime.validBundle(bundle) || bundle.theme.id !== root.requestedId) {
                     root.state = "failed"
+                    root.error = "Invalid theme response; the previous theme was retained"
                     return
                 }
                 root.candidate = bundle
@@ -100,7 +108,7 @@ QtObject {
                     root.commitWhenReady = false
                     if (!root.commit(root.token)) root.state = "failed"
                 }
-            } catch (e) { root.state = "failed" }
+            } catch (e) { root.state = "failed"; root.error = "Invalid theme response; the previous theme was retained" }
         }
     }
     property var ipc: IpcHandler {
@@ -115,6 +123,7 @@ QtObject {
         // Reachability alone does not imply the selected pack has loaded.
         function ping(): bool { return root.runtime !== null && root.runtime.ready && root.helper !== "" }
         function current(): string { return root.runtime && root.runtime.ready ? root.runtime.activeId : "" }
+        function lastError(): string { return root.error }
         // A backing window is not proof of a displayed compositor frame, but
         // distinguishes theme acceptance from a shell with no open window.
         function sessionReady(): bool { return root.runtime !== null && root.runtime.ready && root.helper !== "" && root.surfaceHost !== null && root.surfaceHost.anyMapped() }

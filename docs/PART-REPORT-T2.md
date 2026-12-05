@@ -635,3 +635,12 @@ The host now synchronizes all loaders when registry state changes. No tests or
 lint were run per user instruction. In a disposable session rapidly open and
 close every surface while loading and check for stray windows. Production
 startup remains guarded; live behavior is unverified.
+
+### Runtime error reporting (UNTESTED-LIVE)
+
+The theme IPC now retains a bounded explanatory error for failed validation,
+timeout or commit while preserving the previously accepted theme; `lastError`
+exposes it separately from the request status. Surface IPC likewise exposes the
+registry's last error. No tests or lint were run per user instruction. Verify
+invalid packs, failed helpers and valid subsequent requests in a disposable
+session. The production guard and open acceptance items remain.
