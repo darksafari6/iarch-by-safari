@@ -113,3 +113,6 @@ implemented and verified as described in the report.
 
 - Implemented optional, schema-validated pack spectrum geometry with legacy
   defaults and a bounded renderer. No tests run; UNTESTED-LIVE.
+
+- Serialized timed-out local-store, input and night-light workers before
+  refreshing their state. No tests run; UNTESTED-LIVE.

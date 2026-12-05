@@ -611,3 +611,14 @@ component consumes them with a geometry-safe spacing clamp. Existing manifests
 retain defaults. No tests or lint were run per user instruction. Check old and
 new pack validation, live theme switching and all bar counts in the gallery and
 preview. The startup guard remains and Part 2 is not claimed complete.
+
+### Persistent and device helper timeout ordering (UNTESTED-LIVE)
+
+Todo/timer/stopwatch, input and night-light workers now refuse a replacement
+request until a timed-out helper has exited. Once it exits, an active consumer
+requests a fresh read instead of attributing a late result to a new operation.
+As with other cancelled processes, missing exit signals fail closed. A timed-out
+write may already have taken effect and is not silently retried. No tests or
+lint were run per user instruction. Exercise timeout, hide/reopen and failed
+writes against disposable state and devices; integration remains UNTESTED-LIVE.
+The startup guard and open checklist items remain.

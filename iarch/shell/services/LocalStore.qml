@@ -12,6 +12,7 @@ QtObject {
     property bool available: false
     property string error: ""
     property bool busy: false
+    property bool draining: false
     property int requestId: 0
     property bool refreshPending: false
     property var data: ({})
@@ -21,7 +22,7 @@ QtObject {
     // Explicit user action only; the helper preserves the corrupt file first.
     function recover() { return request({action: "recover"}) }
     function request(value) {
-        if (!helper || busy || process.running || !value || typeof value !== "object") return false
+        if (!helper || busy || draining || process.running || !value || typeof value !== "object") return false
         pending = value
         requestId += 1
         busy = true
@@ -33,14 +34,14 @@ QtObject {
     }
     function refresh() {
         if (!active) { refreshPending = false; return }
-        if (busy || process.running) { refreshPending = true; return }
+        if (busy || draining || process.running) { refreshPending = true; return }
         refreshPending = false
         request({action: "read"})
     }
     function resumeRefresh() {
         if (!refreshPending) return
         Qt.callLater(function() {
-            if (root.refreshPending && root.active && !root.busy && !process.running) root.refresh()
+            if (root.refreshPending && root.active && !root.busy && !root.draining && !process.running) root.refresh()
         })
     }
     onActiveChanged: refresh()
@@ -48,7 +49,8 @@ QtObject {
         interval: 15000
         onTriggered: {
             if (!root.busy) return
-            root.busy = false; root.available = false
+            root.busy = false; root.draining = true; root.available = false
+            root.refreshPending = root.active
             root.error = "Store helper timed out; a requested change may still have taken effect"
             process.running = false
             root.resumeRefresh()
@@ -70,6 +72,7 @@ QtObject {
         }
         onStarted: { write(JSON.stringify(root.pending)); stdinEnabled = false }
         onExited: function(exitCode, exitStatus) {
+            if (root.draining) { root.draining = false; root.resumeRefresh(); return }
             if (!root.busy) return
             root.requestTimeout.stop(); root.busy = false
             if (exitCode !== 0 || exitStatus !== 0) { root.available = false; root.error = errors.text.slice(0, 500) || "Store helper failed"; root.resumeRefresh(); return }
