@@ -164,7 +164,17 @@ notification audio is played by `iarch-theme apply`.
 For asset licensing and production rules see [THEMES-ASSETS.md](THEMES-ASSETS.md);
 for milestone gates see [THEMES-MILESTONES.md](THEMES-MILESTONES.md).
 
-Dynamic directories use the versioned pack schemas; `iarch-theme list --json`
+The Dynamic format is **not** documented on this page. A Dynamic pack is a directory
+of seven manifests under a schema of its own, not a single `theme.json` like the packs
+above; its format, engine, apply pipeline, records and assets policy are in
+[THEMES-ARCHITECTURE.md](THEMES-ARCHITECTURE.md),
+[THEMES-ASSETS.md](THEMES-ASSETS.md), [THEMES-MILESTONES.md](THEMES-MILESTONES.md)
+and the decision records `D-T1-01`…`D-T1-12` in [DECISIONS.md](DECISIONS.md). This
+page's own schema (`data/themes/schema.json`) and step list above apply to Classic
+only — in particular the "edit the data pack, then re-render" rule, which is how a
+Classic preset works and is not how a Dynamic pack is applied.
+
+What is shared: one command. `iarch-theme list --json`
 reports Classic and Dynamic groups. `validate`, `import`, `export`, and `preview`
 operate on packs, while `apply` snapshots its output, asks the shell and
 compositor to reload, and rolls back if either refuses. `rollback` restores the
